@@ -173,9 +173,12 @@
 .profile-view { width: min(540px, 100%); }
 .pv-body { container-type: inline-size; container-name: perfil; }
 .pv-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-@container perfil (min-width: 430px) {
-  .pv-top.has-bio { grid-template-columns: minmax(0, 190px) minmax(0, 1fr); align-items: center; }
+/* La descripción se queda a la derecha; el nombre y el apodo bajan de línea en su columna.
+   Solo en pantallas diminutas baja la descripción. */
+@container perfil (min-width: 300px) {
+  .pv-top.has-bio { grid-template-columns: minmax(0, min(190px, 46%)) minmax(0, 1fr); align-items: center; }
 }
+.pv-nick { overflow-wrap: anywhere; }
 .pv-ident { min-width: 0; }
 .pv-body .pv-ident h2.long { font-size: 1.3rem; line-height: 1.15; }
 .pv-ident h2 { overflow-wrap: anywhere; }
