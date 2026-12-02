@@ -402,7 +402,12 @@ export default function Room({ me, conversation, conversations, onBack, onError,
         </button>
         {conversation.peer_bio && (
           <button type="button" className="head-desc" title={conversation.peer_bio} onClick={onShowProfile} aria-label={`Descripción de ${name}: ${conversation.peer_bio}. Ver perfil`}>
-            <span><span className="head-desc-text">{conversation.peer_bio}</span></span>
+            <span>
+              {/* Hasta 2 líneas y "…" al final (estilo en línea para que el empaquetador no lo cambie). */}
+              <span className="head-desc-text" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                {conversation.peer_bio}
+              </span>
+            </span>
           </button>
         )}
         <div className="menu room-menu">

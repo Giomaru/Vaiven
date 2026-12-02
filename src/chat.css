@@ -149,29 +149,29 @@
 /* Descripción de la otra persona, destacada en la barra del chat, separada del nombre */
 .room-head .who-btn { flex: none; max-width: 40%; }
 .head-desc {
-  flex: 1; min-width: 0; display: flex; justify-content: flex-start; margin: 0 12px 0 clamp(28px, 4vw, 56px);
+  flex: 1; min-width: 0; display: flex; justify-content: flex-start; margin: 0 16px 0 clamp(20px, 4vw, 56px);
 }
 .head-desc > span {
-  max-width: min(760px, 100%); padding: 8px 18px; border-radius: 16px;
+  max-width: 100%; padding: 8px 18px; border-radius: 16px;
   background: color-mix(in srgb, var(--coral) 12%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--coral) 25%, transparent);
   color: var(--text); font-weight: 800; font-size: .98rem; line-height: 1.35; text-align: center;
 }
 /* El recorte a 2 líneas va en un elemento sin relleno para que no asome una tercera. */
-.head-desc-text { display: block; max-height: calc(2 * 1.35em); overflow: hidden; overflow-wrap: anywhere; line-clamp: 2; }
+.head-desc-text { overflow-wrap: anywhere; }
 .head-desc + .room-menu { margin-left: 0; }
 /* La barra se adapta al ancho real del chat (celular, tablet con lista al lado, PC). */
 .room { container-type: inline-size; container-name: chat; }
 /* En pantallas angostas (celular): la descripción va dentro del bloque del nombre, como
    tercera línea alineada bajo el nombre y el estado, en una sola línea con "…". */
 .desc-strip { display: none; }
-@container chat (max-width: 640px) {
+@container chat (max-width: 500px) {
   .head-desc { display: none; }
   .room-head .who-btn { flex: 1; min-width: 0; max-width: none; }
   /* Franja propia bajo la barra, de lado a lado, como un mensaje fijado. */
   .desc-strip {
     display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 16px; border: 0;
     border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--coral) 9%, var(--surface));
-    color: var(--text); font: inherit; font-weight: 700; font-size: .88rem; text-align: left; cursor: pointer;
+    color: var(--text); font: inherit; font-weight: 700; font-size: .8rem; text-align: left; cursor: pointer;
     position: relative; z-index: 15;
   }
   .desc-strip svg { flex: none; color: var(--coral); }
