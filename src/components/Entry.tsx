@@ -1,21 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { MessageCircleHeart, ShieldCheck, Zap, Eye, EyeOff } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { ArrowLeft, Eye, EyeOff, MessageCircleHeart, ShieldCheck, Zap } from 'lucide-react';
+import { supabase, signInWithUsername } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
 import {
-  MINIMUM_AGE, REGISTRATION_VERSION, birthDateProblem, displayNameProblem, normalizeUsername,
+  MINIMUM_AGE, REGISTRATION_VERSION, birthDateProblem, displayNameProblem, isEmail, normalizeUsername,
   passwordProblem, todayInLima, usernameProblem,
 } from '../lib/validation';
+import { go, type Route } from '../lib/useRoute';
+import { LegalDialog, type LegalDoc } from './Legal';
 
-type Mode = 'login' | 'register' | 'forgot';
-
-export default function Entry() {
-  const [mode, setMode] = useState<Mode>('login');
+/** Pantallas de acceso: entrar, crear cuenta y recuperar contraseña. */
+export default function Entry({ route }: { route: Route }) {
   return (
     <div className="entry">
       <section className="entry-brand" aria-label="Vaivén">
-        <img className="logo" src="/brand/logo-horizontal-claro.svg" alt="Vaivén" />
+        <a href="#/" className="entry-back"><ArrowLeft size={18} /> Volver al inicio</a>
         <div style={{ position: 'relative', zIndex: 1 }}>
+          <img className="logo" src="/brand/logo-horizontal-claro.svg" alt="Vaivén" />
           <h1>Mensajes que <em>van y vienen.</em></h1>
           <p>Encuentra a tus personas por su @usuario y conversa en tiempo real, sin números de teléfono.</p>
           <ul className="entry-points">
@@ -29,15 +30,15 @@ export default function Entry() {
 
       <section className="entry-panel">
         <div className="auth-card">
-          {mode !== 'forgot' && (
+          {route !== '/recuperar' && (
             <div className="tabs" role="tablist" aria-label="Acceso">
-              <button role="tab" aria-selected={mode === 'login'} onClick={() => setMode('login')}>Entrar</button>
-              <button role="tab" aria-selected={mode === 'register'} onClick={() => setMode('register')}>Crear cuenta</button>
+              <button role="tab" aria-selected={route === '/entrar'} onClick={() => go('/entrar')}>Iniciar sesión</button>
+              <button role="tab" aria-selected={route === '/registro'} onClick={() => go('/registro')}>Crear cuenta</button>
             </div>
           )}
-          {mode === 'login' && <Login onForgot={() => setMode('forgot')} />}
-          {mode === 'register' && <Register onLogin={() => setMode('login')} />}
-          {mode === 'forgot' && <Forgot onBack={() => setMode('login')} />}
+          {route === '/entrar' && <Login />}
+          {route === '/registro' && <Register />}
+          {route === '/recuperar' && <Forgot />}
         </div>
       </section>
     </div>
@@ -63,8 +64,8 @@ function PasswordInput(props: { id: string; value: string; onChange: (v: string)
   );
 }
 
-function Login({ onForgot }: { onForgot: () => void }) {
-  const [email, setEmail] = useState('');
+function Login() {
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,8 +74,12 @@ function Login({ onForgot }: { onForgot: () => void }) {
     e.preventDefault();
     setBusy(true);
     setError('');
-    const { error } = await supabase!.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) setError(friendlyError(error));
+    const id = identifier.trim();
+    // Con correo se entra directo; con @usuario, la función "login" busca el correo en el servidor.
+    const result = isEmail(id)
+      ? await supabase!.auth.signInWithPassword({ email: id, password })
+      : await signInWithUsername(id, password);
+    if (result.error) setError(friendlyError(result.error));
     setBusy(false);
   }
 
@@ -83,23 +88,24 @@ function Login({ onForgot }: { onForgot: () => void }) {
       <h2>Hola de nuevo</h2>
       <p className="sub">Entra para seguir conversando.</p>
       <div className="field">
-        <label htmlFor="login-email">Correo</label>
-        <input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <label htmlFor="login-id">Correo o @usuario</label>
+        <input id="login-id" autoComplete="username" autoCapitalize="none" spellCheck={false} value={identifier} onChange={(e) => setIdentifier(e.target.value)} required placeholder="tucorreo@ejemplo.com o @usuario" />
       </div>
       <div className="field">
         <label htmlFor="login-pass">Contraseña</label>
         <PasswordInput id="login-pass" value={password} onChange={setPassword} autoComplete="current-password" />
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="btn btn-primary btn-block" disabled={busy || !email || !password}>
-        {busy ? 'Entrando…' : 'Entrar'}
+      <button className="btn btn-primary btn-block" disabled={busy || !identifier.trim() || !password}>
+        {busy ? 'Entrando…' : 'Iniciar sesión'}
       </button>
-      <p className="center-note"><button type="button" className="link-btn" onClick={onForgot}>¿Olvidaste tu contraseña?</button></p>
+      <p className="center-note"><a href="#/recuperar" className="link-btn">¿Olvidaste tu contraseña?</a></p>
+      <p className="center-note">¿Aún no tienes cuenta? <a href="#/registro" className="link-btn">Créala aquí</a></p>
     </form>
   );
 }
 
-function Register({ onLogin }: { onLogin: () => void }) {
+function Register() {
   const [step, setStep] = useState<1 | 2 | 'done'>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -111,6 +117,8 @@ function Register({ onLogin }: { onLogin: () => void }) {
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [legal, setLegal] = useState<LegalDoc | null>(null);
+  const [resent, setResent] = useState(false);
 
   // Comprueba si el @usuario está libre mientras se escribe.
   useEffect(() => {
@@ -124,7 +132,7 @@ function Register({ onLogin }: { onLogin: () => void }) {
     return () => clearTimeout(t);
   }, [username]);
 
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const emailOk = isEmail(email.trim());
   const pwProblem = passwordProblem(password);
   const nameProblem = displayNameProblem(name);
   const userProblem = usernameProblem(username);
@@ -167,90 +175,110 @@ function Register({ onLogin }: { onLogin: () => void }) {
     if (!data.session) setStep('done');
   }
 
+  async function resend() {
+    const { error } = await supabase!.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+    if (error) setError(friendlyError(error));
+    else setResent(true);
+  }
+
   if (step === 'done') {
     return (
       <div className="success-box">
         <img src="/brand/simbolo-transparente.svg" alt="" />
         <h2>¡Revisa tu correo!</h2>
-        <p className="sub">Te enviamos un enlace a <b>{email}</b> para confirmar tu cuenta. Después podrás entrar.</p>
-        <button className="btn btn-ghost btn-block" onClick={onLogin}>Ir a Entrar</button>
+        <p className="sub">
+          Te enviamos un enlace a <b>{email}</b> para confirmar tu cuenta <b>@{normalizeUsername(username)}</b>.
+          Al abrirlo entrarás directo a Vaivén.
+        </p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="btn btn-ghost btn-block" onClick={resend} disabled={resent}>
+          {resent ? 'Correo reenviado ✓' : '¿No llegó? Reenviar correo'}
+        </button>
+        <p className="center-note">Revisa también la carpeta de spam.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={step === 1 ? next : submit} noValidate>
-      <div className="steps" aria-hidden="true"><i className="on" /><i className={step === 2 ? 'on' : ''} /></div>
-      {step === 1 ? (
-        <>
-          <h2>Crea tu cuenta</h2>
-          <p className="sub">Paso 1 de 2 · Tus datos de acceso.</p>
-          <div className="field">
-            <label htmlFor="reg-email">Correo</label>
-            <input id="reg-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            {touched && !emailOk && <span className="hint bad">Escribe un correo válido.</span>}
-          </div>
-          <div className="field">
-            <label htmlFor="reg-pass">Contraseña</label>
-            <PasswordInput id="reg-pass" value={password} onChange={setPassword} autoComplete="new-password" />
-            <span className={`hint ${touched && pwProblem ? 'bad' : ''}`}>{pwProblem ?? 'Contraseña segura.'}</span>
-          </div>
-          <button className="btn btn-primary btn-block">Continuar</button>
-        </>
-      ) : (
-        <>
-          <h2>Tu perfil</h2>
-          <p className="sub">Paso 2 de 2 · Así te encontrarán.</p>
-          <div className="field">
-            <label htmlFor="reg-name">Nombre</label>
-            <input id="reg-name" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
-            {touched && nameProblem && <span className="hint bad">{nameProblem}</span>}
-          </div>
-          <div className="field">
-            <label htmlFor="reg-user">Usuario</label>
-            <div className="input-prefix">
-              <span>@</span>
-              <input
-                id="reg-user" autoComplete="username" maxLength={21} value={username}
-                onChange={(e) => setUsername(normalizeUsername(e.target.value))} required
-              />
+    <>
+      <form onSubmit={step === 1 ? next : submit} noValidate>
+        <div className="steps" aria-hidden="true"><i className="on" /><i className={step === 2 ? 'on' : ''} /></div>
+        {step === 1 ? (
+          <>
+            <h2>Crea tu cuenta</h2>
+            <p className="sub">Paso 1 de 2 · Tus datos de acceso.</p>
+            <div className="field">
+              <label htmlFor="reg-email">Correo</label>
+              <input id="reg-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              {touched && !emailOk && <span className="hint bad">Escribe un correo válido.</span>}
             </div>
-            {userProblem ? (
-              (touched || username) && <span className="hint bad">{userProblem}</span>
-            ) : available === true ? (
-              <span className="hint ok">¡@{normalizeUsername(username)} está libre!</span>
-            ) : available === false ? (
-              <span className="hint bad">Ese @usuario ya está en uso.</span>
-            ) : (
-              <span className="hint">Comprobando…</span>
-            )}
-          </div>
-          <div className="field">
-            <label htmlFor="reg-birth">Fecha de nacimiento</label>
-            <input id="reg-birth" type="date" max={todayInLima()} min="1900-01-01" value={birth} onChange={(e) => setBirth(e.target.value)} required />
-            <span className={`hint ${touched && birthProblem ? 'bad' : ''}`}>
-              {touched && birthProblem ? birthProblem : `Debes tener ${MINIMUM_AGE} años o más. No se muestra a nadie.`}
-            </span>
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-            <span>Entiendo que Vaivén es un proyecto de demostración y acepto que se guarden mis datos para usarlo.</span>
-          </label>
-          {touched && !terms && <p className="form-error">Debes aceptar para continuar.</p>}
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>Atrás</button>
-            <button className="btn btn-primary" style={{ flex: 1 }} disabled={busy}>
-              {busy ? 'Creando…' : 'Crear cuenta'}
-            </button>
-          </div>
-        </>
-      )}
-    </form>
+            <div className="field">
+              <label htmlFor="reg-pass">Contraseña</label>
+              <PasswordInput id="reg-pass" value={password} onChange={setPassword} autoComplete="new-password" />
+              <span className={`hint ${touched && pwProblem ? 'bad' : ''}`}>{pwProblem ?? 'Contraseña segura.'}</span>
+            </div>
+            <button className="btn btn-primary btn-block">Continuar</button>
+            <p className="center-note">¿Ya tienes cuenta? <a href="#/entrar" className="link-btn">Inicia sesión</a></p>
+          </>
+        ) : (
+          <>
+            <h2>Tu perfil</h2>
+            <p className="sub">Paso 2 de 2 · Así te encontrarán.</p>
+            <div className="field">
+              <label htmlFor="reg-name">Nombre</label>
+              <input id="reg-name" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
+              {touched && nameProblem && <span className="hint bad">{nameProblem}</span>}
+            </div>
+            <div className="field">
+              <label htmlFor="reg-user">Usuario</label>
+              <div className="input-prefix">
+                <span>@</span>
+                <input
+                  id="reg-user" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={21} value={username}
+                  onChange={(e) => setUsername(normalizeUsername(e.target.value))} required
+                />
+              </div>
+              {userProblem ? (
+                (touched || username) && <span className="hint bad">{userProblem}</span>
+              ) : available === true ? (
+                <span className="hint ok">¡@{normalizeUsername(username)} está libre! Es único y no se puede cambiar.</span>
+              ) : available === false ? (
+                <span className="hint bad">Ese @usuario ya está en uso.</span>
+              ) : (
+                <span className="hint">Comprobando…</span>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="reg-birth">Fecha de nacimiento</label>
+              <input id="reg-birth" type="date" max={todayInLima()} min="1900-01-01" value={birth} onChange={(e) => setBirth(e.target.value)} required />
+              <span className={`hint ${touched && birthProblem ? 'bad' : ''}`}>
+                {touched && birthProblem ? birthProblem : `Debes tener ${MINIMUM_AGE} años o más. Es privada: nadie más la ve.`}
+              </span>
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+              <span>
+                Acepto los <button type="button" className="link-btn" onClick={() => setLegal('terminos')}>Términos de uso</button> y la{' '}
+                <button type="button" className="link-btn" onClick={() => setLegal('privacidad')}>Política de privacidad</button>.
+              </span>
+            </label>
+            {touched && !terms && <p className="form-error">Debes aceptar para continuar.</p>}
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>Atrás</button>
+              <button className="btn btn-primary" style={{ flex: 1 }} disabled={busy}>
+                {busy ? 'Creando…' : 'Crear cuenta'}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+      {legal && <LegalDialog doc={legal} onClose={() => setLegal(null)} />}
+    </>
   );
 }
 
-function Forgot({ onBack }: { onBack: () => void }) {
+function Forgot() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
@@ -273,7 +301,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
         <p className="sub">Si existe una cuenta con <b>{email}</b>, te llegará un enlace para crear una nueva contraseña.</p>
       ) : (
         <>
-          <p className="sub">Te enviaremos un enlace a tu correo.</p>
+          <p className="sub">Escribe el correo de tu cuenta y te enviaremos un enlace.</p>
           <div className="field">
             <label htmlFor="forgot-email">Correo</label>
             <input id="forgot-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -282,7 +310,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
           <button className="btn btn-primary btn-block" disabled={busy || !email}>{busy ? 'Enviando…' : 'Enviar enlace'}</button>
         </>
       )}
-      <p className="center-note"><button type="button" className="link-btn" onClick={onBack}>Volver a Entrar</button></p>
+      <p className="center-note"><a href="#/entrar" className="link-btn">Volver a Iniciar sesión</a></p>
     </form>
   );
 }

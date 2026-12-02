@@ -10,8 +10,11 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 
 ## Funcionalidades
 
+- **Portada pública** que presenta la app, y **Términos de uso** y **Política de privacidad** que se aceptan al registrarse.
 - **Registro en 2 pasos** con correo y contraseña, nombre, @usuario (con comprobación de disponibilidad en vivo) y fecha de nacimiento. **Edad mínima: 14 años**, validada en el navegador y en la base de datos.
-- **Inicio de sesión** y **recuperación de contraseña** por correo.
+- **Confirmación por correo** (plantillas en español con la marca) antes de poder entrar.
+- **Inicio de sesión con correo o con @usuario** (con o sin @). Una función Edge busca el correo en el servidor: el navegador nunca lo ve, la respuesta es igual exista o no el usuario y hay límite de intentos.
+- **Recuperación de contraseña** por correo.
 - **Buscar personas** por @usuario o nombre y abrir un chat privado.
 - **Mensajes en tiempo real**: llegan sin recargar la página.
 - **Responder citando** un mensaje (al tocar la cita, salta al original).
@@ -42,7 +45,7 @@ Decisiones de seguridad:
 ## Pruebas
 
 - **8 pruebas de lógica** (`npm test`): edad (incluido el 29 de febrero), @usuario, contraseña y mensajes de error.
-- **21 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas: registro y edad mínima, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real** y permisos de fotos.
+- **25 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real** y permisos de fotos.
 
 ## Ejecutar en local
 

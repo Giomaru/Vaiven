@@ -18,10 +18,34 @@ function registration(username: string, birth = '2000-05-10', extra: Record<stri
   return { vaiven_registration: { version: '2026-12.1', username, display_name: `Persona ${username}`, birth_date: birth, accepted_terms: true, ...extra } };
 }
 
+const MAILPIT = 'http://127.0.0.1:54324';
+
+/** Abre el correo de confirmación en Mailpit (bandeja local) y sigue su enlace. */
+async function confirmEmail(email: string): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    const list = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
+    if (list.messages?.length) {
+      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${list.messages[0].ID}`)).json();
+      const link = /href="([^"]+verify[^"]+)"/.exec(msg.HTML)![1].replace(/&amp;/g, '&');
+      const res = await fetch(link, { redirect: 'manual' });
+      if (res.status >= 400) throw new Error(`Confirmación falló: ${res.status}`);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`No llegó el correo de confirmación a ${email}`);
+}
+
 async function signUp(username: string): Promise<{ db: SupabaseClient; id: string }> {
   const db = client();
-  const { data, error } = await db.auth.signUp({ email: `${username}@vaiven.test`, password: 'vaiven2026', options: { data: registration(username) } });
-  if (error || !data.user || !data.session) throw new Error(`No se pudo registrar ${username}: ${error?.message}`);
+  const email = `${username}@vaiven.test`;
+  const { data, error } = await db.auth.signUp({ email, password: 'vaiven2026', options: { data: registration(username) } });
+  if (error || !data.user) throw new Error(`No se pudo registrar ${username}: ${error?.message}`);
+  // Sin confirmar el correo no hay sesión.
+  expect(data.session).toBeNull();
+  await confirmEmail(email);
+  const login = await db.auth.signInWithPassword({ email, password: 'vaiven2026' });
+  if (login.error) throw new Error(`No pudo entrar ${username}: ${login.error.message}`);
   return { db, id: data.user.id };
 }
 
@@ -34,7 +58,7 @@ beforeAll(async () => {
   ana = await signUp(`ana_${run}`);
   beto = await signUp(`beto_${run}`);
   caro = await signUp(`caro_${run}`);
-}, 30_000);
+}, 60_000);
 
 describe('registro', () => {
   it('rechaza el alta sin los datos de registro', async () => {
@@ -228,5 +252,43 @@ describe('fotos de perfil', () => {
     expect(bad.error).not.toBeNull();
     const good = await ana.db.from('profiles').update({ avatar_path: `${ana.id}/test.png` }).eq('id', ana.id);
     expect(good.error).toBeNull();
+  });
+});
+
+describe('inicio de sesión con @usuario', () => {
+  const login = (identifier: string, password: string) =>
+    fetch(`${URL}/functions/v1/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY, Origin: 'http://127.0.0.1:5190' },
+      body: JSON.stringify({ identifier, password }),
+    }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+  it('entra con @usuario, sin @ y en mayúsculas', async () => {
+    for (const id of [`@ana_${run}`, `ana_${run}`, `ANA_${run}`.toUpperCase()]) {
+      const r = await login(id, 'vaiven2026');
+      expect(r.status).toBe(200);
+      expect(r.body.access_token).toBeTruthy();
+      expect(JSON.stringify(r.body)).not.toContain('@vaiven.test'); // nunca devuelve el correo
+    }
+  });
+
+  it('responde igual si la contraseña es incorrecta o el usuario no existe', async () => {
+    const wrong = await login(`ana_${run}`, 'incorrecta1');
+    const missing = await login(`nadie_${run}`, 'vaiven2026');
+    expect(wrong.status).toBe(401);
+    expect(missing.body).toEqual(wrong.body);
+  });
+
+  it('rechaza orígenes no permitidos', async () => {
+    const r = await fetch(`${URL}/functions/v1/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Origin: 'https://sitio-ajeno.com' },
+      body: JSON.stringify({ identifier: `ana_${run}`, password: 'vaiven2026' }),
+    });
+    expect(r.status).toBe(403);
+  });
+
+  it('el navegador no puede pedir el correo de nadie', async () => {
+    const { error } = await ana.db.rpc('prepare_identifier_login', { p_identifier: `beto_${run}` });
+    expect(error).not.toBeNull();
   });
 });

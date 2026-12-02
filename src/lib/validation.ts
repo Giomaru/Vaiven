@@ -52,3 +52,8 @@ export function birthDateProblem(value: string, today: string = todayInLima()): 
   if (ageOn(value, today) < MINIMUM_AGE) return `Vaivén es para personas de ${MINIMUM_AGE} años o más.`;
   return null;
 }
+
+/** ¿Es un correo? (si no, se trata como @usuario al iniciar sesión) */
+export function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
