@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Bell, BellOff, LogOut, Moon, MoreVertical, Pencil, Search, ShieldOff, Sun, UserRound, Users, X } from 'lucide-react';
+import { Bell, BellOff, Inbox, LogOut, MessageCircle, Moon, MoreVertical, Pencil, Search, ShieldOff, Sun, UserRound, Users, X } from 'lucide-react';
 import { avatarUrl, supabase } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
 import { listTime } from '../lib/format';
@@ -14,6 +14,8 @@ import ProfileView from './ProfileView';
 import { MyAvatar, StatusChoices } from './MyStatus';
 import { BlockedDialog, ContactDialog, SettingsDialog } from './Dialogs';
 import { useTheme } from '../lib/useTheme';
+import { useTyping } from '../lib/typing';
+import TypingLabel from './TypingLabel';
 
 type Tab = 'chats' | 'solicitudes' | 'contactos';
 interface Viewing { profile: Profile; fromSearch: boolean }
@@ -51,6 +53,12 @@ export default function ChatApp({ session }: { session: Session }) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
+  // "Escribiendo…" de los chats recientes (sin bloqueos).
+  const typingRooms = conversations.filter((c) => !c.blocked_by_me && !c.blocked_me).map((c) => c.id);
+  const { typing, send: sendTyping, clear: clearTyping } = useTyping(me, typingRooms);
+  const clearTypingRef = useRef(clearTyping);
+  clearTypingRef.current = clearTyping;
+
   const notify = useCallback((text: string) => {
     setToast(text);
     setTimeout(() => setToast(''), 3500);
@@ -72,6 +80,10 @@ export default function ChatApp({ session }: { session: Session }) {
     const prev = lastSeenAt.current;
     lastSeenAt.current = new Map(list.map((c) => [c.id, c.last_message_at]));
     if (!prev) return; // primera carga: no avisar de lo antiguo
+    // Si ya llegó su mensaje, deja de mostrarse "escribiendo…".
+    for (const c of list) {
+      if (c.last_message_at !== prev.get(c.id) && c.last_sender_id && c.last_sender_id !== me) clearTypingRef.current(c.id);
+    }
     const watching = (c: ConversationItem) => document.visibilityState === 'visible' && activeRef.current?.id === c.id;
     const fresh = list.filter((c) =>
       c.last_message_at && c.last_message_at !== prev.get(c.id) && c.last_sender_id && c.last_sender_id !== me && !c.blocked_by_me && !watching(c));
@@ -170,6 +182,7 @@ export default function ChatApp({ session }: { session: Session }) {
   const requests = conversations.filter((c) => !c.accepted);
   const chats = conversations.filter((c) => c.accepted);
   const requestUnread = requests.reduce((n, c) => n + c.unread, 0);
+  const chatsUnread = chats.reduce((n, c) => n + (c.blocked_by_me ? 0 : c.unread), 0);
   const contactOf = (id: string) => contacts?.find((k) => k.id === id);
 
   const chatRow = (c: ConversationItem) => (
@@ -181,10 +194,14 @@ export default function ChatApp({ session }: { session: Session }) {
           <span className="row-time">{listTime(c.last_message_at)}</span>
         </span>
         <span className="row-sub">
-          <span>
-            {c.blocked_by_me ? '🚫 Bloqueado'
-              : c.last_message_preview ? `${c.last_sender_id === me ? 'Tú: ' : ''}${c.last_message_preview}` : 'Nueva conversación'}
-          </span>
+          {typing.has(c.id) ? (
+            <TypingLabel id={c.peer_id} showPresence={c.peer_show_presence} lastSeenAt={c.peer_last_seen_at} />
+          ) : (
+            <span>
+              {c.blocked_by_me ? '🚫 Bloqueado'
+                : c.last_message_preview ? `${c.last_sender_id === me ? 'Tú: ' : ''}${c.last_message_preview}` : 'Nueva conversación'}
+            </span>
+          )}
           {c.unread > 0 && active?.id !== c.id && <span className="badge">{c.unread > 99 ? '99+' : c.unread}</span>}
         </span>
       </span>
@@ -319,12 +336,31 @@ export default function ChatApp({ session }: { session: Session }) {
               </div>
             ))}
           </div>
+
+          {/* En el celular, las secciones van abajo como íconos (como en las apps de mensajería). */}
+          {!searching && (
+            <nav className="bottom-nav" aria-label="Secciones">
+              <button type="button" aria-current={tab === 'chats'} onClick={() => setTab('chats')}>
+                <span className="bn-icon"><MessageCircle size={22} />{chatsUnread > 0 && <b className="bn-badge">{chatsUnread > 99 ? '99+' : chatsUnread}</b>}</span>
+                Chats
+              </button>
+              <button type="button" aria-current={tab === 'contactos'} onClick={() => setTab('contactos')}>
+                <span className="bn-icon"><Users size={22} /></span>
+                Contactos
+              </button>
+              <button type="button" aria-current={tab === 'solicitudes'} onClick={() => setTab('solicitudes')}>
+                <span className="bn-icon"><Inbox size={22} />{requests.length > 0 && <b className={`bn-badge ${requestUnread ? '' : 'soft'}`}>{requests.length}</b>}</span>
+                Solicitudes
+              </button>
+            </nav>
+          )}
         </aside>
 
         {active ? (
           <Room
             key={active.id} me={me} conversation={active} conversations={conversations}
             onBack={() => setActive(null)} onError={notify} onNotice={notify}
+            peerTyping={typing.has(active.id)} onTyping={(on) => sendTyping(active.id, on)}
             onShowProfile={() => showPeer(active.peer_id)}
             onChanged={refreshAll}
             onClosed={() => { setActive(null); refreshAll(); }}

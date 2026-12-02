@@ -166,7 +166,9 @@
   .room-head .who-btn { flex: 1; min-width: 0; max-width: none; }
   .room-head .room-menu { order: 2; }
   .head-desc { order: 3; flex-basis: 100%; margin: 0; }
-  .head-desc > span { font-size: .88rem; padding: 6px 12px; }
+  .head-desc > span { font-size: .88rem; padding: 6px 12px; max-width: 100%; }
+  /* En pantallas angostas: una sola línea con "…"; al tocarla se abre el perfil completo. */
+  .head-desc-text { white-space: nowrap; text-overflow: ellipsis; max-height: none; }
 }
 
 /* Emojis: solos (1 a 3) se ven 4 veces más grandes; dentro de un texto, al doble */
@@ -227,3 +229,46 @@
 
 /* Espacio al final de la conversación para que el mensajito del último punto no se corte. */
 .messages { padding-bottom: 38px; }
+
+/* "Escribiendo…" con el color del estado, en la barra, en la lista y como burbuja */
+.typing-label { display: inline-flex; align-items: baseline; gap: 1px; font-weight: 800; font-style: italic; }
+.typing-label.st-available { color: var(--online); }
+.typing-label.st-busy { color: var(--busy); }
+.typing-label.st-away { color: var(--away); }
+.row-sub .typing-label { overflow: hidden; white-space: nowrap; }
+.typing-dots { display: inline-flex; gap: 3px; margin-left: 3px; align-items: center; font-style: normal; }
+.typing-dots b { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: typing-dot 1.2s infinite ease-in-out; }
+.typing-dots b:nth-child(2) { animation-delay: .15s; }
+.typing-dots b:nth-child(3) { animation-delay: .3s; }
+@keyframes typing-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+.typing-bubble { padding: 12px 16px; color: var(--muted); }
+.typing-bubble .typing-dots { margin: 0; gap: 5px; }
+.typing-bubble .typing-dots b { width: 8px; height: 8px; }
+
+/* La descripción es un botón (abre el perfil) pero se ve igual que antes. */
+button.head-desc { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: inherit; }
+button.head-desc:hover > span { border-color: color-mix(in srgb, var(--coral) 55%, transparent); }
+
+/* Barra de íconos inferior: solo en el celular, en la lista de chats */
+.bottom-nav { display: none; }
+@media (max-width: 720px) {
+  .sidebar { position: relative; }
+  .sidebar .side-tabs { display: none; }
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(3, 1fr); position: sticky; bottom: 0; z-index: 10; margin-top: auto;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 96%, transparent);
+    border-top: 1px solid var(--line); backdrop-filter: blur(10px);
+  }
+  .bottom-nav button {
+    display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: var(--muted);
+    font-size: .74rem; font-weight: 800; padding: 6px 0 2px; border-radius: 14px;
+  }
+  .bottom-nav button[aria-current='true'] { color: var(--coral); }
+  .bottom-nav button[aria-current='true'] .bn-icon { background: color-mix(in srgb, var(--coral) 16%, transparent); }
+  .bn-icon { position: relative; display: grid; place-items: center; width: 56px; height: 32px; border-radius: 999px; transition: background .15s; }
+  .bn-badge {
+    position: absolute; top: -4px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: var(--coral); color: #2b0b06; font-size: .68rem; font-weight: 900; display: grid; place-items: center;
+  }
+  .bn-badge.soft { background: var(--line); color: var(--text); }
+}

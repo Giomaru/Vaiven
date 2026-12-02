@@ -17,6 +17,7 @@ import ForwardDialog from './ForwardDialog';
 import ImageCropper, { type AspectChoice } from './ImageCropper';
 import { ConfirmDialog } from './Dialogs';
 import { isJumbo, withBigEmoji } from '../lib/emoji';
+import TypingLabel from './TypingLabel';
 
 const PAGE = 50;
 const MAX = 2000;
@@ -35,6 +36,10 @@ interface Props {
   /** El chat se eliminó: hay que cerrarlo. */
   onClosed: () => void;
   onEditContact: () => void;
+  /** La otra persona está escribiendo ahora. */
+  peerTyping: boolean;
+  /** Avisa a la otra persona que estoy escribiendo (true) o que paré (false). */
+  onTyping: (typing: boolean) => void;
 }
 
 /** Punto del mensaje: plomo = enviando, amarillo = enviado, verde = visto. */
@@ -64,7 +69,7 @@ function aspectChoicesFor(img: HTMLImageElement): AspectChoice[] {
   ];
 }
 
-export default function Room({ me, conversation, conversations, onBack, onError, onNotice, onShowProfile, onChanged, onClosed, onEditContact }: Props) {
+export default function Room({ me, conversation, conversations, onBack, onError, onNotice, onShowProfile, onChanged, onClosed, onEditContact, peerTyping, onTyping }: Props) {
   const status = usePeerStatus(conversation.peer_id, conversation.peer_show_presence, conversation.peer_last_seen_at);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -89,6 +94,9 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const stickToBottom = useRef(true);
+  const typingSentAt = useRef(0);
+  const onTypingRef = useRef(onTyping);
+  onTypingRef.current = onTyping;
   const room = conversation.id;
   const peer = conversation.peer_id;
 
@@ -160,7 +168,21 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   useLayoutEffect(() => {
     const el = listRef.current;
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
-  }, [messages]);
+  }, [messages, peerTyping]);
+
+  // "Escribiendo…": avisa al empezar (y cada 2,5 s mientras sigue) y al parar.
+  function reportTyping(value: string) {
+    const now = Date.now();
+    if (value.trim()) {
+      if (now - typingSentAt.current > 2500) { onTypingRef.current(true); typingSentAt.current = now; }
+    } else if (typingSentAt.current) {
+      onTypingRef.current(false); typingSentAt.current = 0;
+    }
+  }
+  function stopTyping() {
+    if (typingSentAt.current) { onTypingRef.current(false); typingSentAt.current = 0; }
+  }
+  useEffect(() => () => { if (typingSentAt.current) onTypingRef.current(false); }, []);
 
   // Libera las vistas previas al salir del chat.
   const draftsRef = useRef<Draft[]>([]);
@@ -225,6 +247,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
         }))
       : [makePending(body)];
     stickToBottom.current = true;
+    stopTyping();
     setMessages((list) => [...list, ...pendings]);
     drafts.forEach((d) => URL.revokeObjectURL(d.sourceUrl));
     setText('');
@@ -369,14 +392,16 @@ export default function Room({ me, conversation, conversations, onBack, onError,
           <span className="who">
             <b>{name}</b>
             <span className="who-line">
-              <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
+              {peerTyping
+                ? <TypingLabel id={conversation.peer_id} showPresence={conversation.peer_show_presence} lastSeenAt={conversation.peer_last_seen_at} />
+                : <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>}
             </span>
           </span>
         </button>
         {conversation.peer_bio && (
-          <p className="head-desc" title={conversation.peer_bio}>
+          <button type="button" className="head-desc" title={conversation.peer_bio} onClick={onShowProfile} aria-label={`Descripción de ${name}: ${conversation.peer_bio}. Ver perfil`}>
             <span><span className="head-desc-text">{conversation.peer_bio}</span></span>
-          </p>
+          </button>
         )}
         <div className="menu room-menu">
           <button className="icon-btn" aria-label="Opciones del chat" aria-expanded={roomMenu} onClick={() => setRoomMenu((v) => !v)}><EllipsisVertical /></button>
@@ -463,6 +488,11 @@ export default function Room({ me, conversation, conversations, onBack, onError,
             </Fragment>
           );
         })}
+        {peerTyping && (
+          <div className="msg peer typing-msg" aria-label={`${name} está escribiendo`}>
+            <div className="bubble typing-bubble"><i className="typing-dots" aria-hidden="true"><b /><b /><b /></i></div>
+          </div>
+        )}
       </div>
 
       {!canWrite ? (
@@ -524,7 +554,8 @@ export default function Room({ me, conversation, conversations, onBack, onError,
             <textarea
               id="composer" ref={inputRef} rows={1} value={text} maxLength={MAX}
               placeholder={drafts.length ? 'Agrega un texto (opcional)' : 'Escribe un mensaje'}
-              onChange={(e) => { setText(e.target.value); grow(e.target); }}
+              onChange={(e) => { setText(e.target.value); grow(e.target); reportTyping(e.target.value); }}
+              onBlur={stopTyping}
               onKeyDown={onKey} onPaste={onPaste}
             />
             <button className="send-btn" aria-label="Enviar" disabled={(!text.trim() && !drafts.length) || preparing} onClick={send}><SendHorizontal size={20} /></button>

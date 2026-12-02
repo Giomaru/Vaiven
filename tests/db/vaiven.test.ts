@@ -661,3 +661,35 @@ describe('límites de nombre, @usuario y apodo', () => {
     expect((await ana.db.rpc('save_contact', { p_user: beto.id, p_nickname: 'Beto del trabajo' })).error).toBeNull();
   });
 });
+
+describe('escribiendo…', () => {
+  const join = (who: { db: SupabaseClient; id: string }, topic: string) =>
+    new Promise<{ status: string; channel: ReturnType<SupabaseClient['channel']> }>((resolve) => {
+      const channel = who.db.channel(topic, { config: { private: true, broadcast: { self: false } } });
+      who.db.realtime.setAuth().then(() => channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') resolve({ status, channel });
+      }));
+    });
+
+  it('la otra persona del chat recibe el aviso de que escribo', async () => {
+    const topic = `vaiven:chat:${room}`;
+    const betoSide = await join(beto, topic);
+    expect(betoSide.status).toBe('SUBSCRIBED');
+    const heard = new Promise<string>((resolve) => {
+      betoSide.channel.on('broadcast', { event: 'typing' }, ({ payload }) => resolve(payload.user));
+    });
+    const anaSide = await join(ana, topic);
+    expect(anaSide.status).toBe('SUBSCRIBED');
+    await new Promise((r) => setTimeout(r, 500));
+    await anaSide.channel.send({ type: 'broadcast', event: 'typing', payload: { user: ana.id } });
+    expect(await heard).toBe(ana.id);
+    await ana.db.removeAllChannels();
+    await beto.db.removeAllChannels();
+  }, 20_000);
+
+  it('alguien ajeno al chat no puede escuchar', async () => {
+    const caroSide = await join(caro, `vaiven:chat:${room}`);
+    expect(caroSide.status).not.toBe('SUBSCRIBED');
+    await caro.db.removeAllChannels();
+  }, 20_000);
+});

@@ -21,6 +21,7 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Eliminar chat** (solo para ti) y **bloquear / desbloquear**: quien está bloqueado no puede escribirte, encontrarte ni ver tu estado.
 - **Notificaciones del navegador** y **sonido a elección** (campanita, gota, burbuja…) con volumen, y contador de no leídos en la pestaña.
 - **Mensajes en tiempo real**: llegan sin recargar la página.
+- **"Escribiendo…" en tiempo real** con el color del estado de la persona, en la barra del chat, en la lista de chats y como burbuja animada; viaja por un canal privado de Realtime que solo pueden usar las dos personas del chat (y no si hay un bloqueo).
 - **Visto en tiempo real** con un punto en cada mensaje: plomo = enviando, amarillo = enviado, verde = visto.
 - **Imágenes y galerías** en el chat (botón, o pegar con Ctrl+V): hasta 10 a la vez, cada una se puede **recortar** (original, cuadrada, 4:3, 3:4, 16:9) antes de enviar, con texto opcional; se muestran juntas como galería y se ven en grande, completas, con zoom (rueda, botones, doble clic o pellizco) y pasando de una a otra. La foto de perfil también se abre en grande desde el perfil. Se convierten a WebP en el navegador y se guardan en un bucket **privado** que solo ven las dos personas del chat.
 - **Reenviar** un mensaje (texto o imagen) a hasta 5 chats; llega marcado como "Reenviado".
@@ -31,7 +32,7 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir de una lista (sin texto libre que se pueda usar para insultar).
 - **Filtro de malas palabras** en nombre, @usuario y "Sobre ti", aplicado en la base de datos: detecta mayúsculas, tildes, números en lugar de letras (put4), letras repetidas o separadas (p u t a) y frases pegadas, sin bloquear palabras normales como "computadora" o "disputa".
 - **Estado en línea** con Realtime Presence en un canal privado: **verde** = disponible, **rojo** = ocupado, **amarillo** = ausente (se elige en el menú, o aparece solo al dejar la pestaña en segundo plano o tras 5 minutos sin usarla) y **plomo** = desconectado, con "últ. vez hoy a las…". Cada persona puede ocultar su estado.
-- **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular, tablet y PC.
+- **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular (con barra de íconos abajo), tablet y PC.
 
 ## Cómo está construido
 
@@ -57,7 +58,7 @@ Decisiones de seguridad:
 ## Pruebas
 
 - **20 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte, textos de "última vez" y detección de emojis.
-- **58 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, límites de nombre y @usuario, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
+- **60 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, límites de nombre y @usuario, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
 
 ## Ejecutar en local
 
