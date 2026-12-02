@@ -206,7 +206,7 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
 
         <div className="field">
           <label htmlFor="pf-name">Nombre</label>
-          <input id="pf-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={nameOk === false} />
+          <input id="pf-name" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={nameOk === false} />
           {nameOk === false && <span className="hint bad">{NOT_ALLOWED.name}</span>}
         </div>
         <div className="field">

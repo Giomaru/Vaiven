@@ -229,7 +229,7 @@ function Register() {
             <p className="sub">Paso 2 de 2 · Así te encontrarán.</p>
             <div className="field">
               <label htmlFor="reg-name">Nombre</label>
-              <input id="reg-name" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
+              <input id="reg-name" autoComplete="name" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} required />
               {touched && nameProblem ? <span className="hint bad">{nameProblem}</span>
                 : nameOk === false && <span className="hint bad">{NOT_ALLOWED.name}</span>}
             </div>
@@ -238,7 +238,7 @@ function Register() {
               <div className="input-prefix">
                 <span>@</span>
                 <input
-                  id="reg-user" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={21} value={username}
+                  id="reg-user" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} value={username}
                   onChange={(e) => setUsername(normalizeUsername(e.target.value))} required
                 />
               </div>

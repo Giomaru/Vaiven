@@ -152,14 +152,16 @@
   flex: 1; min-width: 0; display: flex; justify-content: flex-start; margin: 0 12px 0 clamp(28px, 4vw, 56px);
 }
 .head-desc > span {
-  max-width: 560px; padding: 8px 16px; border-radius: 16px;
+  max-width: min(760px, 100%); padding: 8px 18px; border-radius: 16px;
   background: color-mix(in srgb, var(--coral) 12%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--coral) 25%, transparent);
   color: var(--text); font-weight: 800; font-size: .98rem; line-height: 1.35; text-align: center;
 }
 /* El recorte a 2 líneas va en un elemento sin relleno para que no asome una tercera. */
 .head-desc-text { display: block; max-height: calc(2 * 1.35em); overflow: hidden; overflow-wrap: anywhere; line-clamp: 2; }
 .head-desc + .room-menu { margin-left: 0; }
-@media (max-width: 720px) {
+/* La barra se adapta al ancho real del chat (celular, tablet con lista al lado, PC). */
+.room { container-type: inline-size; container-name: chat; }
+@container chat (max-width: 640px) {
   .room-head { flex-wrap: wrap; row-gap: 6px; }
   .room-head .who-btn { flex: 1; min-width: 0; max-width: none; }
   .room-head .room-menu { order: 2; }
@@ -176,3 +178,11 @@
   background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text);
 }
 .msg.peer .bubble.jumbo .meta { margin-left: 0; }
+
+/* La barra del chat (y su menú ⋮) queda siempre por encima de las burbujas. */
+.room-head { position: relative; z-index: 20; }
+.room-menu .menu-pop { z-index: 40; }
+
+/* Las imágenes nunca se salen de su burbuja en pantallas angostas. */
+.msg .bubble { min-width: 0; }
+.chat-image, .album { max-width: 100%; }

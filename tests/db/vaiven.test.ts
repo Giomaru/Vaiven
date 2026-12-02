@@ -16,7 +16,7 @@ function client() {
 }
 
 function registration(username: string, birth = '2000-05-10', extra: Record<string, unknown> = {}) {
-  return { vaiven_registration: { version: '2026-12.1', username, display_name: `Persona ${username}`, birth_date: birth, accepted_terms: true, ...extra } };
+  return { vaiven_registration: { version: '2026-12.1', username, display_name: `P ${username}`.slice(0, 20), birth_date: birth, accepted_terms: true, ...extra } };
 }
 
 const MAILPIT = 'http://127.0.0.1:54324';
@@ -636,5 +636,28 @@ describe('galerías de imágenes', () => {
   it('una galería sin imagen no se acepta', async () => {
     const r = await ana.db.rpc('send_message', { p_conversation: room, p_body: 'solo texto', p_nonce: randomUUID(), p_album: randomUUID() });
     expect(r.error).not.toBeNull();
+  });
+});
+
+describe('límites de nombre, @usuario y apodo', () => {
+  it('el @usuario tiene de 3 a 15 caracteres', async () => {
+    const anon = client();
+    expect((await anon.rpc('username_available', { p_username: 'a'.repeat(16) })).data).toBe(false);
+    const long = await anon.auth.signUp({
+      email: `largo_${run}@vaiven.test`, password: 'vaiven2026',
+      options: { data: { vaiven_registration: { version: '2026-12.1', username: `u${run}${run}`.slice(0, 18), display_name: 'Largo', birth_date: '2000-01-01', accepted_terms: true } } },
+    });
+    expect(long.error).not.toBeNull();
+  });
+
+  it('el nombre tiene hasta 20 caracteres', async () => {
+    const r = await ana.db.from('profiles').update({ display_name: 'Nombre demasiado largo aquí' }).eq('id', ana.id);
+    expect(r.error?.message).toContain('DISPLAY_NAME_INVALID');
+    expect((await ana.db.from('profiles').update({ display_name: 'Ana María López' }).eq('id', ana.id)).error).toBeNull();
+  });
+
+  it('el apodo tiene hasta 20 caracteres', async () => {
+    expect((await ana.db.rpc('save_contact', { p_user: beto.id, p_nickname: 'x'.repeat(21) })).error).not.toBeNull();
+    expect((await ana.db.rpc('save_contact', { p_user: beto.id, p_nickname: 'Beto del trabajo' })).error).toBeNull();
   });
 });

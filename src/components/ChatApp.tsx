@@ -130,7 +130,7 @@ export default function ChatApp({ session }: { session: Session }) {
   // Personas nuevas: solo por @usuario exacto (así nadie puede recorrer la lista de usuarios).
   useEffect(() => {
     const q = query.trim().replace(/^@/, '');
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(q)) { setResults(null); return; }
+    if (!/^[A-Za-z0-9_]{3,15}$/.test(q)) { setResults(null); return; }
     const t = setTimeout(async () => {
       const { data, error } = await supabase!.rpc('search_profiles', { p_query: q });
       if (error) notify(friendlyError(error));

@@ -44,7 +44,8 @@ describe('@usuario', () => {
   it('valida longitud y caracteres', () => {
     expect(usernameProblem('ab')).not.toBeNull();
     expect(usernameProblem('nombre-con-guion')).not.toBeNull();
-    expect(usernameProblem('a'.repeat(21))).not.toBeNull();
+    expect(usernameProblem('a'.repeat(16))).not.toBeNull();
+    expect(usernameProblem('a'.repeat(15))).toBeNull();
     expect(usernameProblem('giomar_25')).toBeNull();
   });
 });

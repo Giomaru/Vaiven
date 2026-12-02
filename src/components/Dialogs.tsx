@@ -68,8 +68,8 @@ export function ContactDialog(props: {
       <p className="confirm-text"><b>{props.person.display_name}</b> · @{props.person.username}</p>
       <div className="field">
         <label htmlFor="ct-nick">Apodo (opcional)</label>
-        <input id="ct-nick" maxLength={40} value={nick} onChange={(e) => setNick(e.target.value)} placeholder={`Ej.: ${props.person.display_name.split(' ')[0]} del trabajo`} autoFocus />
-        <span className="hint">Solo tú lo ves. En tus chats aparecerá el apodo en lugar de su nombre.</span>
+        <input id="ct-nick" maxLength={20} value={nick} onChange={(e) => setNick(e.target.value)} placeholder={`Ej.: ${props.person.display_name.split(' ')[0]} del trabajo`} autoFocus />
+        <span className="hint">Hasta 20 caracteres. Solo tú lo ves: en tus chats aparecerá el apodo en lugar de su nombre.</span>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions">

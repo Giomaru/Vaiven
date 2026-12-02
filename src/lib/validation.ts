@@ -3,7 +3,9 @@
 
 export const MINIMUM_AGE = 14;
 export const REGISTRATION_VERSION = '2026-12.1';
-export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
+export const USERNAME_MAX = 15;
+export const NAME_MAX = 20;
+export const USERNAME_PATTERN = /^[a-z0-9_]{3,15}$/;
 
 export function normalizeUsername(value: string): string {
   return value.trim().replace(/^@/, '').toLowerCase();
@@ -12,7 +14,7 @@ export function normalizeUsername(value: string): string {
 export function usernameProblem(value: string): string | null {
   const u = normalizeUsername(value);
   if (u.length < 3) return 'Usa al menos 3 caracteres.';
-  if (u.length > 20) return 'Máximo 20 caracteres.';
+  if (u.length > USERNAME_MAX) return `Máximo ${USERNAME_MAX} caracteres.`;
   if (!USERNAME_PATTERN.test(u)) return 'Solo letras minúsculas, números y guion bajo (_).';
   return null;
 }
@@ -20,7 +22,7 @@ export function usernameProblem(value: string): string | null {
 export function displayNameProblem(value: string): string | null {
   const n = value.trim();
   if (n.length === 0) return 'Escribe tu nombre.';
-  if (n.length > 40) return 'Máximo 40 caracteres.';
+  if (n.length > NAME_MAX) return `Máximo ${NAME_MAX} caracteres.`;
   return null;
 }
 
