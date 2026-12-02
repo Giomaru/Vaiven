@@ -1,10 +1,14 @@
 # Vaivén · Mensajes que van y vienen
 
+### 🔗 Demo en vivo: **[vaiven.giomaru.workers.dev](https://vaiven.giomaru.workers.dev)**
+
+> Crea una cuenta con tu correo (te llega un enlace para confirmarla) y busca a alguien por su @usuario exacto. Para probar el chat en tiempo real, abre la demo con dos cuentas en dos navegadores.
+
 ![Pantalla de entrada de Vaivén](docs/entrada.png)
 
 Aplicación web de **mensajería instantánea 1 a 1**: creas tu cuenta, encuentras personas por su @usuario y conversas en tiempo real, con respuestas citadas y emojis. Sin números de teléfono.
 
-**Tecnologías:** React 19 · TypeScript · Vite · Supabase (Auth, PostgreSQL, Realtime, Storage) · Cloudflare Workers · Vitest
+**Tecnologías:** React 19 · TypeScript · Vite · Supabase (Auth, PostgreSQL con RLS, Realtime, Storage, Edge Functions) · Resend (correo) · Cloudflare Workers · Vitest
 
 Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 
@@ -29,8 +33,8 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Emojis** por categorías, sin librerías externas. Si mandas solo 1 a 3 emojis se ven 4 veces más grandes y sin burbuja; dentro de un texto, al doble.
 - **Envío instantáneo** con reintento si falla la red, sin duplicar mensajes.
 - **No leídos** por conversación y lista de chats ordenada por actividad.
-- **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir de una lista (sin texto libre que se pueda usar para insultar).
-- **Filtro de malas palabras** en nombre, @usuario y "Sobre ti", aplicado en la base de datos: detecta mayúsculas, tildes, números en lugar de letras (put4), letras repetidas o separadas (p u t a) y frases pegadas, sin bloquear palabras normales como "computadora" o "disputa".
+- **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. **Descripción** (se ve en la barra del chat y en el perfil), **pasatiempos** y **géneros musicales** para elegir de una lista (sin texto libre que se pueda usar para insultar).
+- **Filtro de malas palabras** en nombre, @usuario y descripción, aplicado en la base de datos: detecta mayúsculas, tildes, números en lugar de letras (put4), letras repetidas o separadas (p u t a) y frases pegadas, sin bloquear palabras normales como "computadora" o "disputa".
 - **Estado en línea** con Realtime Presence en un canal privado: **verde** = disponible, **rojo** = ocupado, **amarillo** = ausente (se elige en el menú, o aparece solo al dejar la pestaña en segundo plano o tras 5 minutos sin usarla) y **plomo** = desconectado, con "últ. vez hoy a las…". Cada persona puede ocultar su estado.
 - **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular (con barra de íconos abajo), tablet y PC.
 
@@ -72,7 +76,7 @@ npm run dev                 # http://127.0.0.1:5190
 npm test && npm run test:db
 ```
 
-La base completa está en [`supabase/migrations/20261203000001_vaiven_base.sql`](supabase/migrations/20261203000001_vaiven_base.sql).
+La base completa está en [`supabase/migrations/`](supabase/migrations/): 10 migraciones SQL, de la base (perfiles, chats y mensajes con RLS) a vistos, imágenes, contactos, bloqueos, "escribiendo…" y silenciar.
 
 ## Publicar
 
@@ -85,4 +89,4 @@ npm run deploy
 
 ## Alcance
 
-Proyecto de demostración: no tiene cifrado de extremo a extremo, grupos, multimedia en el chat ni moderación. Los datos de prueba son ficticios.
+Proyecto de portafolio con una demo pública de prueba: no tiene cifrado de extremo a extremo, grupos, audios ni videos, y las notificaciones funcionan mientras la página está abierta. Los datos de las pruebas automáticas son ficticios.
