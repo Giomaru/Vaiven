@@ -22,7 +22,7 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Envío instantáneo** con reintento si falla la red, sin duplicar mensajes.
 - **No leídos** por conversación y lista de chats ordenada por actividad.
 - **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir, y artista o canción favorita.
-- **En línea**: punto verde o rojo y "últ. vez hoy a las…" con Realtime Presence en un canal privado. Cada persona puede ocultar su estado.
+- **Estado en línea** con Realtime Presence en un canal privado: **verde** = disponible, **rojo** = ocupado (cada quien lo elige en el menú) y **plomo** = ausente o desconectado, con "últ. vez hoy a las…". Cada persona puede ocultar su estado.
 - **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular, tablet y PC.
 
 ## Cómo está construido

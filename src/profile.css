@@ -1,7 +1,7 @@
 /* =============================================================================
    Perfil: editor, vista, recorte de imágenes y estado en línea
    ========================================================================== */
-:root { --online: #22c55e; --offline: #ef4444; }
+:root { --online: #22c55e; --busy: #ef4444; --offline: #9a8f98; }
 
 /* Punto de estado sobre el avatar */
 .avatar-wrap { position: relative; display: inline-block; flex: none; }
@@ -10,8 +10,9 @@
   position: absolute; right: 0; bottom: 0; border-radius: 50%;
   border: 2.5px solid var(--surface); box-sizing: border-box;
 }
-.status-dot.on { background: var(--online); }
-.status-dot.off { background: var(--offline); }
+.status-dot.available { background: var(--online); }
+.status-dot.busy { background: var(--busy); }
+.status-dot.offline { background: var(--offline); }
 
 /* Cabecera del chat: toca a la persona para ver su perfil */
 .who-btn {
@@ -22,7 +23,8 @@
 .who-btn .who { display: grid; min-width: 0; }
 .who-btn .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-btn .who span { font-size: .85rem; color: var(--muted); }
-.who-btn .who span.online { color: var(--online); font-weight: 800; }
+.who-btn .who span.st-available { color: var(--online); font-weight: 800; }
+.who-btn .who span.st-busy { color: var(--busy); font-weight: 800; }
 
 .btn-sm { min-height: 34px; padding: 0 12px; font-size: .88rem; gap: 6px; }
 
@@ -112,7 +114,7 @@
 .zoom-row input { flex: 1; accent-color: var(--coral); }
 .cropper-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .cropper-actions .btn-primary { margin-left: auto; min-width: 130px; }
-.btn.danger { color: var(--offline); }
+.btn.danger { color: var(--busy); }
 
 /* ---------- Vista de perfil ---------- */
 .profile-view { width: min(460px, 100%); padding: 0; overflow-y: auto; }
@@ -129,8 +131,10 @@
 .pv-user { margin: 0; color: var(--muted); font-weight: 700; }
 .pv-status { display: inline-flex; align-items: center; gap: 7px; margin: 10px 0 0; padding: 5px 12px; border-radius: 999px; background: var(--surface-2); font-size: .88rem; font-weight: 800; color: var(--muted); }
 .pv-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--offline); }
-.pv-status.on { color: var(--online); }
-.pv-status.on i { background: var(--online); box-shadow: 0 0 0 4px color-mix(in srgb, var(--online) 25%, transparent); }
+.pv-status.available { color: var(--online); }
+.pv-status.available i { background: var(--online); box-shadow: 0 0 0 4px color-mix(in srgb, var(--online) 25%, transparent); }
+.pv-status.busy { color: var(--busy); }
+.pv-status.busy i { background: var(--busy); box-shadow: 0 0 0 4px color-mix(in srgb, var(--busy) 25%, transparent); }
 .pv-bio { margin: 14px 0 0; line-height: 1.5; white-space: pre-wrap; }
 .pv-body section { margin-top: 18px; }
 .pv-body h3 { margin: 0 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -145,3 +149,14 @@
   .cropper-actions .btn { flex: 1; }
   .cropper-actions .btn-primary { flex-basis: 100%; }
 }
+
+/* Menú: elegir Disponible u Ocupado */
+.status-choices { display: grid; }
+.menu-label { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 12px 2px; }
+.status-choices .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+.status-choices .dot.available { background: var(--online); }
+.status-choices .dot.busy { background: var(--busy); }
+.status-choices .check { margin-left: auto; color: var(--coral); }
+.status-choices button:disabled { opacity: .5; cursor: not-allowed; }
+.status-choices small { color: var(--muted); padding: 2px 12px 6px; font-size: .78rem; }
+.menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }

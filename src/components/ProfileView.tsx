@@ -3,7 +3,7 @@ import { MessageCircle, Music, X } from 'lucide-react';
 import { avatarUrl } from '../lib/supabase';
 import { memberSince } from '../lib/format';
 import { HOBBIES, MUSIC_GENRES, choicesFor } from '../lib/catalog';
-import { usePeerStatus } from '../lib/presence';
+import { AVAILABILITY_LABEL, useMyAvailability, usePeerStatus } from '../lib/presence';
 import type { Profile } from '../lib/types';
 import Avatar from './Avatar';
 
@@ -19,7 +19,10 @@ interface Props {
 /** Perfil de una persona: portada, foto, estado, biografía, pasatiempos y música. */
 export default function ProfileView({ profile: p, onClose, action, self }: Props) {
   const peer = usePeerStatus(p.id, p.show_presence, p.last_seen_at);
-  const status = self ? (p.show_presence ? { online: true, label: 'En línea' } : null) : peer;
+  const { mine } = useMyAvailability();
+  const status = self
+    ? (p.show_presence ? { state: mine === 'ocupado' ? 'busy' as const : 'available' as const, label: AVAILABILITY_LABEL[mine] } : null)
+    : peer;
   const banner = avatarUrl(p.banner_path);
   const hobbies = choicesFor(p.hobbies, HOBBIES);
   const genres = choicesFor(p.music_genres, MUSIC_GENRES);
@@ -41,7 +44,7 @@ export default function ProfileView({ profile: p, onClose, action, self }: Props
           <div className="pv-avatar"><Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size={104} status={status} /></div>
           <h2 id="pv-name">{p.display_name}</h2>
           <p className="pv-user">@{p.username}</p>
-          {status && <p className={`pv-status ${status.online ? 'on' : ''}`}><i aria-hidden="true" /> {status.label}</p>}
+          {status && <p className={`pv-status ${status.state}`}><i aria-hidden="true" /> {status.label}</p>}
           {p.bio && <p className="pv-bio">{p.bio}</p>}
 
           {hobbies.length > 0 && (

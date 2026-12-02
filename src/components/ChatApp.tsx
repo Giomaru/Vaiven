@@ -6,11 +6,11 @@ import { friendlyError } from '../lib/errors';
 import { listTime } from '../lib/format';
 import { PresenceProvider } from '../lib/presence';
 import { PROFILE_COLUMNS, type ConversationItem, type Profile } from '../lib/types';
-import Avatar from './Avatar';
 import PeerAvatar from './PeerAvatar';
 import Room from './Room';
 import ProfileDialog from './ProfileDialog';
 import ProfileView from './ProfileView';
+import { MyAvatar, StatusChoices } from './MyStatus';
 import { useTheme } from '../lib/useTheme';
 
 export default function ChatApp({ session }: { session: Session }) {
@@ -103,10 +103,12 @@ export default function ChatApp({ session }: { session: Session }) {
             <img className="brand" src={theme === 'dark' ? '/brand/logo-horizontal-claro.svg' : '/brand/logo-horizontal-transparente.svg'} alt="Vaivén" />
             <div className="menu">
               <button className="icon-btn" aria-label="Menú" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-                {profile ? <Avatar name={profile.display_name} seed={profile.id} path={profile.avatar_path} size={36} /> : <MoreVertical />}
+                {profile ? <MyAvatar profile={profile} /> : <MoreVertical />}
               </button>
               {menu && (
                 <div className="menu-pop" role="menu" onMouseLeave={() => setMenu(false)}>
+                  <StatusChoices disabled={!profile?.show_presence} onPicked={() => setMenu(false)} />
+                  <hr />
                   <button role="menuitem" onClick={() => { setEditing(true); setMenu(false); }}><UserRound size={18} /> Mi perfil</button>
                   <button role="menuitem" onClick={() => { toggle(); setMenu(false); }}>
                     {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} Tema {theme === 'dark' ? 'claro' : 'oscuro'}

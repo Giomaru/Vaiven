@@ -1,4 +1,5 @@
 import { avatarUrl } from '../lib/supabase';
+import type { DotState } from '../lib/presence';
 
 // Colores de la marca para las iniciales; cada persona recibe siempre el mismo.
 const COLORS = ['#ff6654', '#4b123f', '#c2457a', '#e8875c', '#7a3a6e', '#d0533f'];
@@ -14,9 +15,11 @@ interface Props {
   seed: string;
   path?: string | null;
   size?: number;
-  /** Punto verde (en línea) o rojo (desconectado). Sin punto si la persona oculta su estado. */
-  status?: { online: boolean } | null;
+  /** Punto verde (disponible), rojo (ocupado) o plomo (desconectado). Sin punto si la persona oculta su estado. */
+  status?: { state: DotState } | null;
 }
+
+const DOT_TITLE: Record<DotState, string> = { available: 'Disponible', busy: 'Ocupado', offline: 'Desconectado' };
 
 export default function Avatar(props: Props) {
   const size = props.size ?? 44;
@@ -36,9 +39,9 @@ export default function Avatar(props: Props) {
     <span className="avatar-wrap" style={{ width: size, height: size }}>
       {avatar}
       <span
-        className={`status-dot ${props.status.online ? 'on' : 'off'}`}
+        className={`status-dot ${props.status.state}`}
         style={{ width: dot, height: dot }}
-        title={props.status.online ? 'En línea' : 'Desconectado'}
+        title={DOT_TITLE[props.status.state]}
       />
     </span>
   );

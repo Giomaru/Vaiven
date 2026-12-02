@@ -188,7 +188,7 @@ export default function Room({ me, conversation, onBack, onError, onShowProfile 
           />
           <span className="who">
             <b>{conversation.peer_display_name}</b>
-            <span className={status?.online ? 'online' : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
+            <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
           </span>
         </button>
       </header>
