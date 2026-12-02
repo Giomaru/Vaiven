@@ -19,7 +19,7 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Solicitudes de mensaje**: si alguien que no está en tus contactos te escribe por primera vez, llega a "Solicitudes" y decides si **Aceptar, Eliminar o Bloquear** (no sabe si lo viste hasta que aceptas).
 - **Contactos con apodo**: tu lista privada; el apodo solo lo ves tú y reemplaza su nombre en tus chats.
 - **Eliminar chat** (solo para ti) y **bloquear / desbloquear**: quien está bloqueado no puede escribirte, encontrarte ni ver tu estado.
-- **Notificaciones del navegador** y **sonido a elección** (campanita, gota, burbuja…) con volumen, y contador de no leídos en la pestaña.
+- **Notificaciones del navegador** y **sonido a elección** (campanita, gota, burbuja…) con volumen, contador de no leídos en la pestaña y **silenciar** chats por persona (no suenan ni avisan, pero siguen llegando).
 - **Mensajes en tiempo real**: llegan sin recargar la página.
 - **"Escribiendo…" en tiempo real** con el color del estado de la persona, en la barra del chat, en la lista de chats y como burbuja animada; viaja por un canal privado de Realtime que solo pueden usar las dos personas del chat (y no si hay un bloqueo).
 - **Visto en tiempo real** con un punto en cada mensaje: plomo = enviando, amarillo = enviado, verde = visto.
@@ -58,7 +58,7 @@ Decisiones de seguridad:
 ## Pruebas
 
 - **20 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte, textos de "última vez" y detección de emojis.
-- **60 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, límites de nombre y @usuario, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
+- **61 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, límites de nombre y @usuario, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
 
 ## Ejecutar en local
 

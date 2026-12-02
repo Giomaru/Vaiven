@@ -34,6 +34,8 @@ export interface ConversationItem {
   blocked_me: boolean;
   /** Solo veo mensajes posteriores a este id (si eliminé el chat antes). */
   cleared_before: number;
+  /** Silenciado: sus mensajes no suenan ni muestran aviso. */
+  muted: boolean;
   last_message_at: string | null;
   last_message_preview: string | null;
   last_sender_id: string | null;

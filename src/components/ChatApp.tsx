@@ -86,7 +86,7 @@ export default function ChatApp({ session }: { session: Session }) {
     }
     const watching = (c: ConversationItem) => document.visibilityState === 'visible' && activeRef.current?.id === c.id;
     const fresh = list.filter((c) =>
-      c.last_message_at && c.last_message_at !== prev.get(c.id) && c.last_sender_id && c.last_sender_id !== me && !c.blocked_by_me && !watching(c));
+      c.last_message_at && c.last_message_at !== prev.get(c.id) && c.last_sender_id && c.last_sender_id !== me && !c.blocked_by_me && !c.muted && !watching(c));
     if (!fresh.length) return;
     const s = settingsRef.current;
     playSound(s.sound, s.volume);
@@ -191,7 +191,10 @@ export default function ChatApp({ session }: { session: Session }) {
       <span className="row-main">
         <span className="row-top">
           <span className="row-name">{peerName(c)}</span>
-          <span className="row-time">{listTime(c.last_message_at)}</span>
+          <span className="row-time">
+            {c.muted && <BellOff size={13} className="muted-icon" aria-label="Silenciado" />}
+            {listTime(c.last_message_at)}
+          </span>
         </span>
         <span className="row-sub">
           {typing.has(c.id) ? (
@@ -202,7 +205,7 @@ export default function ChatApp({ session }: { session: Session }) {
                 : c.last_message_preview ? `${c.last_sender_id === me ? 'Tú: ' : ''}${c.last_message_preview}` : 'Nueva conversación'}
             </span>
           )}
-          {c.unread > 0 && active?.id !== c.id && <span className="badge">{c.unread > 99 ? '99+' : c.unread}</span>}
+          {c.unread > 0 && active?.id !== c.id && <span className={`badge ${c.muted ? 'muted' : ''}`}>{c.unread > 99 ? '99+' : c.unread}</span>}
         </span>
       </span>
     </button>

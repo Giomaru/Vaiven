@@ -693,3 +693,15 @@ describe('escribiendo…', () => {
     await caro.db.removeAllChannels();
   }, 20_000);
 });
+
+describe('silenciar un chat', () => {
+  it('cada quien silencia sus chats sin afectar a la otra persona', async () => {
+    expect((await ana.db.rpc('set_conversation_muted', { p_conversation: room, p_muted: true })).error).toBeNull();
+    const mine = ((await ana.db.rpc('list_conversations')).data as { id: string; muted: boolean }[]).find((c) => c.id === room);
+    const theirs = ((await beto.db.rpc('list_conversations')).data as { id: string; muted: boolean }[]).find((c) => c.id === room);
+    expect(mine?.muted).toBe(true);
+    expect(theirs?.muted).toBe(false);
+    expect((await caro.db.rpc('set_conversation_muted', { p_conversation: room, p_muted: true })).error).not.toBeNull();
+    await ana.db.rpc('set_conversation_muted', { p_conversation: room, p_muted: false });
+  });
+});

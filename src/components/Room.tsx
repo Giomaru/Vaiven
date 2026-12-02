@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import {
-  ArrowLeft, Ban, Check, CornerUpLeft, Crop, EllipsisVertical, Forward, ImagePlus, Plus, SendHorizontal, ShieldOff,
-  Smile, Trash2, UserPlus, UserRound, X,
+  ArrowLeft, Ban, Bell, BellOff, Check, CornerUpLeft, Crop, EllipsisVertical, Forward, ImagePlus, Plus, SendHorizontal, ShieldOff,
+  Quote, Smile, Trash2, UserPlus, UserRound, X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
@@ -348,7 +348,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   const byId = new Map(messages.map((m) => [m.id, m]));
   const authorName = (m: UiMessage) => (m.sender_id === me ? 'Tú' : name);
 
-  async function act(rpc: string, args: Record<string, string>, done: string, close = false) {
+  async function act(rpc: string, args: Record<string, unknown>, done: string, close = false) {
     const { error } = await supabase!.rpc(rpc, args);
     setConfirm(null);
     setRoomMenu(false);
@@ -360,6 +360,8 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   const deleteChat = () => act('delete_conversation', { p_conversation: room }, accepted ? 'Chat eliminado' : 'Solicitud eliminada', true);
   const block = () => act('block_user', { p_user: peer }, `Bloqueaste a ${name}`);
   const unblock = () => act('unblock_user', { p_user: peer }, `Desbloqueaste a ${name}`);
+  const toggleMute = () => act('set_conversation_muted', { p_conversation: room, p_muted: !conversation.muted },
+    conversation.muted ? `Notificaciones de ${name} activadas` : `Silenciaste a ${name}: sus mensajes no sonarán`);
   const summary = (m: UiMessage) => m.body || (m.image_path || m.localUrl ? '📷 Foto' : '');
 
   // Agrupa imágenes consecutivas de la misma galería en una sola burbuja.
@@ -390,13 +392,12 @@ export default function Room({ me, conversation, conversations, onBack, onError,
             showPresence={conversation.peer_show_presence} lastSeenAt={conversation.peer_last_seen_at}
           />
           <span className="who">
-            <b>{name}</b>
+            <b>{name}{conversation.muted && <BellOff size={14} className="muted-icon" aria-label="Silenciado" />}</b>
             <span className="who-line">
               {peerTyping
                 ? <TypingLabel id={conversation.peer_id} showPresence={conversation.peer_show_presence} lastSeenAt={conversation.peer_last_seen_at} />
                 : <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>}
             </span>
-            {conversation.peer_bio && <span className="who-desc-mobile">{conversation.peer_bio}</span>}
           </span>
         </button>
         {conversation.peer_bio && (
@@ -412,6 +413,9 @@ export default function Room({ me, conversation, conversations, onBack, onError,
               <button role="menuitem" onClick={() => { setRoomMenu(false); onEditContact(); }}>
                 <UserPlus size={18} /> {conversation.is_contact ? 'Editar apodo' : 'Añadir a contactos'}
               </button>
+              <button role="menuitem" onClick={toggleMute}>
+                {conversation.muted ? <><Bell size={18} /> Activar notificaciones</> : <><BellOff size={18} /> Silenciar notificaciones</>}
+              </button>
               <hr />
               <button role="menuitem" onClick={() => setConfirm('delete')}><Trash2 size={18} /> {accepted ? 'Eliminar chat' : 'Eliminar solicitud'}</button>
               {conversation.blocked_by_me
@@ -421,6 +425,11 @@ export default function Room({ me, conversation, conversations, onBack, onError,
           )}
         </div>
       </header>
+      {conversation.peer_bio && (
+        <button type="button" className="desc-strip" onClick={onShowProfile} aria-label={`Descripción de ${name}: ${conversation.peer_bio}. Ver perfil`}>
+          <Quote size={15} /><span>{conversation.peer_bio}</span>
+        </button>
+      )}
 
       <div
         className="messages" ref={listRef} role="log" aria-live="polite"

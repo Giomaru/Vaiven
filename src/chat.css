@@ -163,17 +163,20 @@
 .room { container-type: inline-size; container-name: chat; }
 /* En pantallas angostas (celular): la descripción va dentro del bloque del nombre, como
    tercera línea alineada bajo el nombre y el estado, en una sola línea con "…". */
-.who-desc-mobile { display: none; }
+.desc-strip { display: none; }
 @container chat (max-width: 640px) {
   .head-desc { display: none; }
   .room-head .who-btn { flex: 1; min-width: 0; max-width: none; }
-  .who-btn .who .who-desc-mobile {
-    display: block; max-width: 100%; margin-top: 3px; padding: 2px 10px; width: fit-content;
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    border-radius: 999px; background: color-mix(in srgb, var(--coral) 12%, var(--surface-2));
-    border: 1px solid color-mix(in srgb, var(--coral) 25%, transparent);
-    color: var(--text); font-weight: 800; font-size: .8rem; line-height: 1.5;
+  /* Franja propia bajo la barra, de lado a lado, como un mensaje fijado. */
+  .desc-strip {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 16px; border: 0;
+    border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--coral) 9%, var(--surface));
+    color: var(--text); font: inherit; font-weight: 700; font-size: .88rem; text-align: left; cursor: pointer;
+    position: relative; z-index: 15;
   }
+  .desc-strip svg { flex: none; color: var(--coral); }
+  .desc-strip span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .desc-strip:active { background: color-mix(in srgb, var(--coral) 16%, var(--surface)); }
 }
 
 /* Emojis: solos (1 a 3) se ven 4 veces más grandes; dentro de un texto, al doble */
@@ -219,7 +222,7 @@
 }
 
 /* Mensajito al pasar el puntero por el punto: "Enviado", "Visto", "Disponible"… */
-.tick, .status-dot { position: relative; }
+.tick { position: relative; }
 .tick { cursor: help; outline: none; }
 .tick::before { content: ''; position: absolute; inset: -7px; }
 .tick::after, .status-dot::after {
@@ -277,3 +280,8 @@ button.head-desc:hover > span { border-color: color-mix(in srgb, var(--coral) 55
   }
   .bn-badge.soft { background: var(--line); color: var(--text); }
 }
+
+/* Chats silenciados */
+.muted-icon { color: var(--muted); vertical-align: -2px; margin: 0 4px; flex: none; }
+.row-time { display: inline-flex; align-items: center; }
+.badge.muted { background: var(--line); color: var(--text); }
