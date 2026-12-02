@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { HOBBIES, MUSIC_GENRES } from '../../src/lib/catalog';
 
 const URL = process.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
@@ -122,12 +123,114 @@ describe('perfiles', () => {
     expect(username.error).not.toBeNull();
   });
 
-  it('busca personas por @usuario sin incluirse a sí misma', async () => {
-    const { data } = await ana.db.rpc('search_profiles', { p_query: `@beto_${run}` });
-    expect(data?.map((p: { id: string }) => p.id)).toEqual([beto.id]);
+  it('busca solo por @usuario exacto, sin incluirse a sí misma', async () => {
+    for (const q of [`@beto_${run}`, `beto_${run}`, ` BETO_${run} `.toUpperCase()]) {
+      const { data } = await ana.db.rpc('search_profiles', { p_query: q });
+      expect(data?.map((p: { id: string }) => p.id)).toEqual([beto.id]);
+    }
+    // Un pedazo del @usuario o del nombre ya no muestra a nadie.
+    for (const q of ['beto', `beto_${run.slice(0, -1)}`, 'Persona']) {
+      const { data } = await ana.db.rpc('search_profiles', { p_query: q });
+      expect(data ?? []).toHaveLength(0);
+    }
     const self = await ana.db.rpc('search_profiles', { p_query: `ana_${run}` });
     expect(self.data ?? []).toHaveLength(0);
   });
+});
+
+describe('perfil completo', () => {
+  it('acepta todas las opciones de la app y quita repetidos', async () => {
+    const hobbies = HOBBIES.slice(0, 7).map((h) => h.key);
+    const music = MUSIC_GENRES.slice(-8).map((g) => g.key);
+    const { data, error } = await ana.db.from('profiles')
+      .update({ hobbies: [...hobbies, hobbies[0]], music_genres: music, favorite_music: '  Soda Stereo  ' })
+      .eq('id', ana.id).select('hobbies, music_genres, favorite_music').single();
+    expect(error).toBeNull();
+    expect(data?.hobbies).toEqual(hobbies);
+    expect(data?.music_genres).toEqual(music);
+    expect(data?.favorite_music).toBe('Soda Stereo');
+    // Todas las claves del catálogo de la app existen en la base.
+    for (const [column, list] of [['hobbies', HOBBIES], ['music_genres', MUSIC_GENRES]] as const) {
+      for (let i = 0; i < list.length; i += 8) {
+        const r = await beto.db.from('profiles').update({ [column]: list.slice(i, i + 8).map((c) => c.key) }).eq('id', beto.id);
+        expect(r.error).toBeNull();
+      }
+    }
+  });
+
+  it('rechaza opciones inventadas, más de 8 o textos largos', async () => {
+    const invented = await ana.db.from('profiles').update({ hobbies: ['hackear'] }).eq('id', ana.id);
+    expect(invented.error).not.toBeNull();
+    const many = await ana.db.from('profiles').update({ music_genres: MUSIC_GENRES.slice(0, 9).map((g) => g.key) }).eq('id', ana.id);
+    expect(many.error).not.toBeNull();
+    const long = await ana.db.from('profiles').update({ favorite_music: 'x'.repeat(61) }).eq('id', ana.id);
+    expect(long.error).not.toBeNull();
+  });
+
+  it('la portada solo puede ser de la carpeta propia', async () => {
+    const bad = await ana.db.from('profiles').update({ banner_path: `${beto.id}/b.webp` }).eq('id', ana.id);
+    expect(bad.error).not.toBeNull();
+    const good = await ana.db.from('profiles').update({ banner_path: `${ana.id}/b.webp` }).eq('id', ana.id);
+    expect(good.error).toBeNull();
+  });
+
+  it('la búsqueda devuelve el perfil completo', async () => {
+    const { data } = await beto.db.rpc('search_profiles', { p_query: `ana_${run}` });
+    expect(data?.[0]?.favorite_music).toBe('Soda Stereo');
+    expect(data?.[0]?.banner_path).toBe(`${ana.id}/b.webp`);
+  });
+});
+
+describe('en línea y última vez', () => {
+  it('la última vez solo la cambia el servidor', async () => {
+    const direct = await ana.db.from('profiles').update({ last_seen_at: '2001-01-01T00:00:00Z' }).eq('id', ana.id);
+    expect(direct.error).not.toBeNull();
+    expect((await ana.db.rpc('touch_presence')).error).toBeNull();
+    const { data } = await beto.db.from('profiles').select('last_seen_at').eq('id', ana.id).single();
+    expect(Date.now() - new Date(data!.last_seen_at).getTime()).toBeLessThan(60_000);
+  });
+
+  it('si oculta su estado, nadie ve su última vez', async () => {
+    await caro.db.rpc('touch_presence');
+    await caro.db.from('profiles').update({ show_presence: false }).eq('id', caro.id);
+    await caro.db.rpc('touch_presence');
+    const { data } = await ana.db.from('profiles').select('last_seen_at, show_presence').eq('id', caro.id).single();
+    expect(data).toEqual({ last_seen_at: null, show_presence: false });
+    await caro.db.from('profiles').update({ show_presence: true }).eq('id', caro.id);
+  });
+
+  it('quien no inició sesión no puede marcar presencia', async () => {
+    const { error } = await client().rpc('touch_presence');
+    expect(error).not.toBeNull();
+  });
+
+  it('el canal privado muestra quién está en línea', async () => {
+    await ana.db.realtime.setAuth();
+    await beto.db.realtime.setAuth();
+    const anaChannel = ana.db.channel('vaiven:online', { config: { private: true, presence: { key: ana.id } } });
+    await new Promise<void>((resolve) => anaChannel.subscribe(async (s) => {
+      if (s === 'SUBSCRIBED') { await anaChannel.track({ at: Date.now() }); resolve(); }
+    }));
+    const seen = await new Promise<string[]>((resolve) => {
+      const betoChannel = beto.db.channel('vaiven:online', { config: { private: true, presence: { key: beto.id } } });
+      betoChannel.on('presence', { event: 'sync' }, () => {
+        const ids = Object.keys(betoChannel.presenceState());
+        if (ids.includes(ana.id)) resolve(ids);
+      }).subscribe((s) => { if (s === 'SUBSCRIBED') betoChannel.track({ at: Date.now() }); });
+    });
+    expect(seen).toContain(ana.id);
+    await ana.db.removeAllChannels();
+    await beto.db.removeAllChannels();
+  }, 20_000);
+
+  it('sin sesión no se puede entrar al canal privado', async () => {
+    const anon = client();
+    const status = await new Promise<string>((resolve) => {
+      anon.channel('vaiven:online', { config: { private: true } }).subscribe((s) => resolve(s));
+    });
+    expect(status).not.toBe('SUBSCRIBED');
+    await anon.removeAllChannels();
+  }, 20_000);
 });
 
 describe('conversaciones y mensajes', () => {
@@ -235,6 +338,19 @@ describe('tiempo real', () => {
     });
     expect(await received).toBe('en tiempo real ⚡');
   }, 20_000);
+});
+
+describe('originales privados para volver a recortar', () => {
+  const webp = new Blob([Uint8Array.from([82, 73, 70, 70])], { type: 'image/webp' });
+
+  it('solo su dueña puede ver el original', async () => {
+    const up = await ana.db.storage.from('originales').upload(`${ana.id}/foto.webp`, webp, { contentType: 'image/webp', upsert: true });
+    expect(up.error).toBeNull();
+    expect((await ana.db.storage.from('originales').download(`${ana.id}/foto.webp`)).error).toBeNull();
+    expect((await beto.db.storage.from('originales').download(`${ana.id}/foto.webp`)).error).not.toBeNull();
+    const foreign = await beto.db.storage.from('originales').upload(`${ana.id}/otra.webp`, webp, { contentType: 'image/webp' });
+    expect(foreign.error).not.toBeNull();
+  });
 });
 
 describe('fotos de perfil', () => {

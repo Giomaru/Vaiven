@@ -15,13 +15,14 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Confirmación por correo** (plantillas en español con la marca) antes de poder entrar.
 - **Inicio de sesión con correo o con @usuario** (con o sin @). Una función Edge busca el correo en el servidor: el navegador nunca lo ve, la respuesta es igual exista o no el usuario y hay límite de intentos.
 - **Recuperación de contraseña** por correo.
-- **Buscar personas** por @usuario o nombre y abrir un chat privado.
+- **Buscar personas solo por @usuario exacto** (con o sin @): nadie aparece por escribir una parte del nombre. Antes de escribirle, ves su perfil.
 - **Mensajes en tiempo real**: llegan sin recargar la página.
 - **Responder citando** un mensaje (al tocar la cita, salta al original).
 - **Emojis** por categorías, sin librerías externas.
 - **Envío instantáneo** con reintento si falla la red, sin duplicar mensajes.
 - **No leídos** por conversación y lista de chats ordenada por actividad.
-- **Perfil** con foto, nombre y biografía.
+- **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir, y artista o canción favorita.
+- **En línea**: punto verde o rojo y "últ. vez hoy a las…" con Realtime Presence en un canal privado. Cada persona puede ocultar su estado.
 - **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular, tablet y PC.
 
 ## Cómo está construido
@@ -40,12 +41,15 @@ Decisiones de seguridad:
 - **El navegador no escribe directamente** en mensajes ni conversaciones: todo pasa por funciones `SECURITY DEFINER` que comprueban que eres participante, validan el texto y aplican un **límite anti-spam** de 30 mensajes por minuto.
 - **Idempotencia**: cada mensaje lleva un `client_nonce`; reenviarlo (doble clic, red lenta) devuelve el mismo mensaje en vez de duplicarlo.
 - **Fotos de perfil**: cada persona solo puede subir, cambiar o borrar archivos en su propia carpeta.
-- De su perfil, cada quien solo puede editar nombre, biografía y foto; el @usuario es fijo.
+- De su perfil, cada quien solo puede editar nombre, biografía, fotos, gustos y si muestra su estado; el @usuario y la "última vez" no se pueden tocar desde el navegador.
+- **Originales privados**: la imagen completa se guarda en un bucket privado (solo su dueño la ve) para volver a recortarla; lo que quedó fuera del recorte nunca es público.
+- **Pasatiempos y géneros** solo aceptan opciones de una lista fija, máximo 8 de cada uno.
+- **Presencia** en un canal privado de Realtime: solo personas con sesión pueden ver quién está en línea, y por ese canal no se pueden enviar mensajes.
 
 ## Pruebas
 
-- **10 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña y mensajes de error.
-- **25 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real** y permisos de fotos.
+- **17 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte y textos de "última vez".
+- **35 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **en línea / última vez**, originales privados y permisos de fotos.
 
 ## Ejecutar en local
 

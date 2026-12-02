@@ -36,3 +36,23 @@ export function dayKey(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
+
+const monthYearFmt = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
+const dayMonthFmt = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
+
+/** "Últ. vez hoy a las 10:24", "ayer a las…", "el 3 dic." Para personas desconectadas. */
+export function lastSeenLabel(iso: string | null, now: Date = new Date()): string {
+  if (!iso) return 'Desconectado';
+  const d = new Date(iso);
+  if (now.getTime() - d.getTime() < 60_000) return 'Últ. vez hace un momento';
+  if (sameDay(d, now)) return `Últ. vez hoy a las ${timeFmt.format(d)}`;
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (sameDay(d, y)) return `Últ. vez ayer a las ${timeFmt.format(d)}`;
+  return `Últ. vez el ${dayMonthFmt.format(d)}`;
+}
+
+/** "En Vaivén desde diciembre de 2026". */
+export function memberSince(iso: string): string {
+  return `En Vaivén desde ${monthYearFmt.format(new Date(iso))}`;
+}

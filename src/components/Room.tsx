@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
 import { dayKey, dayLabel, timeOf } from '../lib/format';
 import type { ConversationItem, Message, UiMessage } from '../lib/types';
-import Avatar from './Avatar';
+import PeerAvatar from './PeerAvatar';
+import { usePeerStatus } from '../lib/presence';
 import EmojiPicker from './EmojiPicker';
 
 const PAGE = 50;
@@ -15,9 +16,11 @@ interface Props {
   conversation: ConversationItem;
   onBack: () => void;
   onError: (text: string) => void;
+  onShowProfile: () => void;
 }
 
-export default function Room({ me, conversation, onBack, onError }: Props) {
+export default function Room({ me, conversation, onBack, onError, onShowProfile }: Props) {
+  const status = usePeerStatus(conversation.peer_id, conversation.peer_show_presence, conversation.peer_last_seen_at);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -178,11 +181,16 @@ export default function Room({ me, conversation, onBack, onError }: Props) {
     <section className="room" aria-label={`Chat con ${conversation.peer_display_name}`}>
       <header className="room-head">
         <button className="icon-btn back-btn" onClick={onBack} aria-label="Volver a los chats"><ArrowLeft /></button>
-        <Avatar name={conversation.peer_display_name} seed={conversation.peer_id} path={conversation.peer_avatar_path} size={42} />
-        <div className="who">
-          <b>{conversation.peer_display_name}</b>
-          <span>@{conversation.peer_username}</span>
-        </div>
+        <button type="button" className="who-btn" onClick={onShowProfile} aria-label={`Ver el perfil de ${conversation.peer_display_name}`}>
+          <PeerAvatar
+            id={conversation.peer_id} name={conversation.peer_display_name} path={conversation.peer_avatar_path} size={42}
+            showPresence={conversation.peer_show_presence} lastSeenAt={conversation.peer_last_seen_at}
+          />
+          <span className="who">
+            <b>{conversation.peer_display_name}</b>
+            <span className={status?.online ? 'online' : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
+          </span>
+        </button>
       </header>
 
       <div

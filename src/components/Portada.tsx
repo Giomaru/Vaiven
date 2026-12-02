@@ -53,7 +53,7 @@ export default function Portada() {
 
       <section className="features" aria-label="Funciones">
         <article><Zap /><h3>Al instante</h3><p>Los mensajes llegan en tiempo real, sin recargar la página.</p></article>
-        <article><AtSign /><h3>Tu @usuario único</h3><p>Te encuentran por tu @usuario o tu nombre. Nadie ve tu correo ni tu teléfono.</p></article>
+        <article><AtSign /><h3>Tu @usuario único</h3><p>Solo te encuentra quien sabe tu @usuario exacto. Nadie ve tu correo ni tu teléfono.</p></article>
         <article><CornerUpLeft /><h3>Responde y reacciona</h3><p>Cita un mensaje para responderlo y acompaña tus palabras con emojis.</p></article>
         <article><ShieldCheck /><h3>Privado</h3><p>Cada conversación la ven solo las dos personas que participan.</p></article>
       </section>
@@ -63,7 +63,7 @@ export default function Portada() {
         <ol className="how">
           <li><span><Smile /></span><h3>Crea tu cuenta</h3><p>Correo, contraseña, tu nombre y tu @usuario.</p></li>
           <li><span><MailCheck /></span><h3>Confirma tu correo</h3><p>Te enviamos un enlace para activar tu cuenta.</p></li>
-          <li><span><Search /></span><h3>Busca y conversa</h3><p>Escribe el @usuario de alguien y empieza a chatear.</p></li>
+          <li><span><Search /></span><h3>Busca y conversa</h3><p>Escribe el @usuario exacto de alguien y empieza a chatear.</p></li>
         </ol>
       </section>
 

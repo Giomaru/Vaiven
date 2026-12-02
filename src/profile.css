@@ -1,0 +1,147 @@
+/* =============================================================================
+   Perfil: editor, vista, recorte de imágenes y estado en línea
+   ========================================================================== */
+:root { --online: #22c55e; --offline: #ef4444; }
+
+/* Punto de estado sobre el avatar */
+.avatar-wrap { position: relative; display: inline-block; flex: none; }
+.avatar-wrap > .avatar { width: 100%; height: 100%; }
+.status-dot {
+  position: absolute; right: 0; bottom: 0; border-radius: 50%;
+  border: 2.5px solid var(--surface); box-sizing: border-box;
+}
+.status-dot.on { background: var(--online); }
+.status-dot.off { background: var(--offline); }
+
+/* Cabecera del chat: toca a la persona para ver su perfil */
+.who-btn {
+  display: flex; align-items: center; gap: 12px; min-width: 0; border: 0; background: none; color: inherit;
+  text-align: left; padding: 4px 8px 4px 4px; border-radius: 16px; cursor: pointer;
+}
+.who-btn:hover { background: var(--surface-2); }
+.who-btn .who { display: grid; min-width: 0; }
+.who-btn .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-btn .who span { font-size: .85rem; color: var(--muted); }
+.who-btn .who span.online { color: var(--online); font-weight: 800; }
+
+.btn-sm { min-height: 34px; padding: 0 12px; font-size: .88rem; gap: 6px; }
+
+/* ---------- Editor de perfil ---------- */
+.profile-editor { width: min(560px, 100%); padding: 0; overflow-y: auto; }
+.pe-head { display: flex; align-items: center; gap: 8px; padding: 18px 20px 12px; }
+.pe-head h2 { flex: 1; margin: 0; }
+.pe-cover { position: relative; margin: 0 20px 52px; }
+.cover {
+  display: block; width: 100%; aspect-ratio: 3 / 1; border: 0; border-radius: 20px; cursor: pointer; position: relative;
+  background: linear-gradient(120deg, var(--coral), #c2457a 55%, var(--plum)) center / cover;
+}
+.cover-chip {
+  position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 999px; background: rgba(27, 15, 25, .68); color: #fff; font-weight: 800; font-size: .85rem;
+  backdrop-filter: blur(6px); transition: background .2s;
+}
+.cover:hover .cover-chip { background: rgba(27, 15, 25, .85); }
+.pe-avatar {
+  position: absolute; left: 18px; bottom: -46px; padding: 4px; border: 0; border-radius: 50%; background: var(--surface); cursor: pointer;
+}
+.pe-avatar .cam {
+  position: absolute; right: 2px; bottom: 4px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--coral); color: #2b0b06; border: 3px solid var(--surface);
+}
+.pe-avatar:hover .avatar { filter: brightness(.9); }
+.pe-meta { margin: 0 20px 16px; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+.pe-meta span { font-size: .85rem; }
+.profile-editor .field, .profile-editor .choices, .profile-editor .switch-row, .profile-editor .form-error { margin-left: 20px; margin-right: 20px; }
+.profile-editor .field label { display: inline-flex; align-items: center; gap: 6px; }
+.pe-save { position: sticky; bottom: 0; padding: 14px 20px 18px; background: linear-gradient(transparent, var(--surface) 30%); }
+
+/* Opciones para elegir (pasatiempos y géneros) */
+.choices { border: 0; padding: 0; margin-top: 4px; margin-bottom: 18px; }
+.choices legend { font-weight: 800; margin-bottom: 10px; display: flex; gap: 8px; align-items: baseline; padding: 0; }
+.choices legend span { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--text); font-weight: 700; font-size: .9rem; cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+.chip:hover:not(:disabled) { border-color: var(--coral); }
+.chip:active:not(:disabled) { transform: scale(.96); }
+.chip.on { background: color-mix(in srgb, var(--coral) 18%, var(--surface)); border-color: var(--coral); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.chip.static { cursor: default; background: var(--surface-2); border-color: transparent; }
+
+/* Interruptor "mostrar en línea" */
+.switch-row { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; padding: 14px 16px; border-radius: 16px; background: var(--surface-2); cursor: pointer; position: relative; }
+.switch-row > span { flex: 1; display: grid; gap: 2px; }
+.switch-row small { color: var(--muted); }
+.switch-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-row i { flex: none; width: 46px; height: 26px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s; }
+.switch-row i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.switch-row input:checked + i { background: var(--online); }
+.switch-row input:checked + i::after { transform: translateX(20px); }
+.switch-row input:focus-visible + i { outline: 3px solid color-mix(in srgb, var(--coral) 60%, transparent); outline-offset: 2px; }
+
+/* ---------- Recorte ---------- */
+.cropper-back { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(15, 8, 14, .8); }
+.cropper {
+  width: min(620px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface);
+  border-radius: 24px; padding: 18px 20px 20px; box-shadow: var(--shadow);
+}
+.cropper header { display: flex; align-items: center; justify-content: space-between; }
+.cropper h2 { font-family: var(--font-brand); font-weight: 600; margin: 0; }
+.cropper-help { color: var(--muted); font-size: .88rem; margin: 4px 0 14px; }
+.cropper-area { display: grid; place-items: center; padding: 14px; border-radius: 18px; background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 0 0 / 22px 22px; }
+.crop-stage { position: relative; overflow: hidden; touch-action: none; cursor: grab; border-radius: 14px; outline: none; background: #000; }
+.crop-stage:focus-visible { box-shadow: 0 0 0 3px var(--coral); }
+.crop-stage.dragging { cursor: grabbing; }
+.crop-stage img { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; pointer-events: none; }
+.crop-stage.round { border-radius: 14px; }
+.crop-stage.round .crop-mask {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 999px rgba(15, 8, 14, .55); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px;
+}
+.crop-grid {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255, 255, 255, .5) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255, 255, 255, .5) 66.66%, transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255, 255, 255, .5) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255, 255, 255, .5) 66.66%, transparent calc(66.66% + .5px));
+}
+.crop-stage.dragging .crop-grid { opacity: 1; }
+.zoom-row { display: flex; align-items: center; gap: 6px; margin: 14px 0 4px; }
+.zoom-row input { flex: 1; accent-color: var(--coral); }
+.cropper-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.cropper-actions .btn-primary { margin-left: auto; min-width: 130px; }
+.btn.danger { color: var(--offline); }
+
+/* ---------- Vista de perfil ---------- */
+.profile-view { width: min(460px, 100%); padding: 0; overflow-y: auto; }
+.pv-cover {
+  position: relative; aspect-ratio: 3 / 1; background: linear-gradient(120deg, var(--coral), #c2457a 55%, var(--plum)) center / cover;
+}
+.pv-close { position: absolute; top: 10px; right: 10px; background: rgba(27, 15, 25, .55); color: #fff; }
+.pv-close:hover { background: rgba(27, 15, 25, .8); color: #fff; }
+.pv-tag { position: absolute; left: 12px; top: 12px; padding: 5px 11px; border-radius: 999px; background: rgba(27, 15, 25, .65); color: #fff; font-size: .8rem; font-weight: 800; }
+.pv-body { padding: 0 22px 22px; }
+.pv-avatar { margin-top: -56px; width: fit-content; padding: 4px; border-radius: 50%; background: var(--surface); }
+.pv-avatar .status-dot { border-width: 4px; }
+.pv-body h2 { font-family: var(--font-brand); font-weight: 600; margin: 8px 0 0; font-size: 1.6rem; }
+.pv-user { margin: 0; color: var(--muted); font-weight: 700; }
+.pv-status { display: inline-flex; align-items: center; gap: 7px; margin: 10px 0 0; padding: 5px 12px; border-radius: 999px; background: var(--surface-2); font-size: .88rem; font-weight: 800; color: var(--muted); }
+.pv-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--offline); }
+.pv-status.on { color: var(--online); }
+.pv-status.on i { background: var(--online); box-shadow: 0 0 0 4px color-mix(in srgb, var(--online) 25%, transparent); }
+.pv-bio { margin: 14px 0 0; line-height: 1.5; white-space: pre-wrap; }
+.pv-body section { margin-top: 18px; }
+.pv-body h3 { margin: 0 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.pv-fav { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; }
+.pv-fav svg { color: var(--coral); flex: none; }
+.pv-empty { color: var(--muted); margin: 16px 0 0; }
+.pv-since { color: var(--muted); font-size: .85rem; margin: 18px 0 14px; }
+
+@media (max-width: 560px) {
+  .dialog-back:has(.profile-editor), .dialog-back:has(.profile-view) { padding: 0; place-items: end center; }
+  .profile-editor, .profile-view { border-radius: 24px 24px 0 0; max-height: 94vh; }
+  .cropper-actions .btn { flex: 1; }
+  .cropper-actions .btn-primary { flex-basis: 100%; }
+}

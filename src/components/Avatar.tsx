@@ -9,16 +9,37 @@ function colorFor(seed: string): string {
   return COLORS[h % COLORS.length];
 }
 
-export default function Avatar(props: { name: string; seed: string; path?: string | null; size?: number }) {
+interface Props {
+  name: string;
+  seed: string;
+  path?: string | null;
+  size?: number;
+  /** Punto verde (en línea) o rojo (desconectado). Sin punto si la persona oculta su estado. */
+  status?: { online: boolean } | null;
+}
+
+export default function Avatar(props: Props) {
   const size = props.size ?? 44;
   const url = avatarUrl(props.path);
   const initials = props.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('') || '?';
-  return (
+  const avatar = (
     <span
       className="avatar" aria-hidden="true"
       style={{ width: size, height: size, fontSize: size * 0.4, background: url ? 'var(--surface-2)' : colorFor(props.seed) }}
     >
       {url ? <img src={url} alt="" loading="lazy" /> : initials}
+    </span>
+  );
+  if (!props.status) return avatar;
+  const dot = Math.max(10, Math.round(size * 0.26));
+  return (
+    <span className="avatar-wrap" style={{ width: size, height: size }}>
+      {avatar}
+      <span
+        className={`status-dot ${props.status.online ? 'on' : 'off'}`}
+        style={{ width: dot, height: dot }}
+        title={props.status.online ? 'En línea' : 'Desconectado'}
+      />
     </span>
   );
 }
