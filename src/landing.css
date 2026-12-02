@@ -150,3 +150,8 @@ a.btn { text-decoration: none; }
 .side-brand { display: inline-flex; align-items: center; gap: 8px; height: auto; }
 .side-brand img { height: 36px; width: auto; }
 .side-brand .landing-wordmark { font-size: 1.4rem; }
+
+/* El brillo coral detrás del celular de la portada siempre sobresale alrededor,
+   también en pantallas anchas (antes medía casi lo mismo que el celular y quedaba tapado). */
+.landing { overflow-x: clip; }
+.hero-demo::before { width: clamp(440px, 130%, 700px); max-width: 100vw; filter: blur(14px); }
