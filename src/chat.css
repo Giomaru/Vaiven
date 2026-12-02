@@ -145,3 +145,24 @@
 .viewer-nav.prev { left: 14px; }
 .viewer-nav.next { right: 14px; }
 .viewer-wait { color: #fff; }
+
+/* Descripción de la otra persona, destacada en el centro de la barra del chat */
+.room-head .who-btn { flex: none; max-width: 40%; }
+.head-desc {
+  flex: 1; min-width: 0; display: flex; justify-content: center; margin: 0 12px;
+}
+.head-desc > span {
+  max-width: 560px; padding: 8px 16px; border-radius: 16px;
+  background: color-mix(in srgb, var(--coral) 12%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--coral) 25%, transparent);
+  color: var(--text); font-weight: 800; font-size: .98rem; line-height: 1.35; text-align: center;
+}
+/* El recorte a 2 líneas va en un elemento sin relleno para que no asome una tercera. */
+.head-desc-text { display: block; max-height: calc(2 * 1.35em); overflow: hidden; overflow-wrap: anywhere; line-clamp: 2; }
+.head-desc + .room-menu { margin-left: 0; }
+@media (max-width: 720px) {
+  .room-head { flex-wrap: wrap; row-gap: 6px; }
+  .room-head .who-btn { flex: 1; min-width: 0; max-width: none; }
+  .room-head .room-menu { order: 2; }
+  .head-desc { order: 3; flex-basis: 100%; margin: 0; }
+  .head-desc > span { font-size: .88rem; padding: 6px 12px; }
+}

@@ -16,7 +16,7 @@ export default function Entry({ route }: { route: Route }) {
     <div className="entry">
       <section className="entry-brand" aria-label="Vaivén">
         <a href="#/" className="entry-back"><ArrowLeft size={18} /> Volver al inicio</a>
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <div className="entry-hero">
           <img className="logo" src="/brand/logo-horizontal-claro.svg" alt="Vaivén" />
           <h1>Mensajes que <em>van y vienen.</em></h1>
           <p>Encuentra a tus personas por su @usuario y conversa en tiempo real, sin números de teléfono.</p>

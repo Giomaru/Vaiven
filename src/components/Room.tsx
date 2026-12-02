@@ -369,10 +369,14 @@ export default function Room({ me, conversation, conversations, onBack, onError,
             <b>{name}</b>
             <span className="who-line">
               <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
-              {conversation.peer_bio && <span className="who-desc"> · {conversation.peer_bio}</span>}
             </span>
           </span>
         </button>
+        {conversation.peer_bio && (
+          <p className="head-desc" title={conversation.peer_bio}>
+            <span><span className="head-desc-text">{conversation.peer_bio}</span></span>
+          </p>
+        )}
         <div className="menu room-menu">
           <button className="icon-btn" aria-label="Opciones del chat" aria-expanded={roomMenu} onClick={() => setRoomMenu((v) => !v)}><EllipsisVertical /></button>
           {roomMenu && (

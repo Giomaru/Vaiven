@@ -115,3 +115,23 @@ a.btn { text-decoration: none; }
   .privacy-band { flex-direction: column; align-items: flex-start; margin: 0 16px 40px; }
   .demo-phone { transform: none; }
 }
+
+/* Entrada: 60 % para la marca (contenido centrado y más grande) y 40 % para el formulario */
+.entry { grid-template-columns: 3fr 2fr; }
+.entry-hero {
+  position: relative; z-index: 1; align-self: center; width: min(640px, 100%); margin: auto;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.entry-hero .logo { width: clamp(200px, 22vw, 300px); margin-bottom: 30px; }
+.entry-brand .entry-hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.8rem); max-width: 12ch; margin: 0 auto 22px; }
+.entry-brand .entry-hero p { font-size: clamp(1.1rem, 1.5vw, 1.3rem); max-width: 34ch; line-height: 1.55; }
+.entry-hero .entry-points { margin-top: 34px; gap: 14px; text-align: left; font-size: 1.05rem; }
+.entry-hero .entry-points li { padding: 10px 16px; border-radius: 14px; background: rgba(255, 249, 245, .06); border: 1px solid rgba(255, 249, 245, .1); }
+.entry-brand .entry-foot { text-align: center; max-width: none; }
+@media (max-width: 960px) {
+  .entry { grid-template-columns: 1fr; }
+  .entry-hero { align-items: flex-start; text-align: left; margin: 0; }
+  .entry-hero .logo { margin-bottom: 0; }
+  .entry-brand .entry-hero h1 { margin: 22px 0 18px; }
+  .entry-brand .entry-foot { text-align: left; }
+}
