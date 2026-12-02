@@ -62,7 +62,7 @@ export default function ProfileView({ profile: p, onClose, action, self, nicknam
             <div className="pv-ident">
               <h2 id="pv-name">{p.display_name}</h2>
               <p className="pv-user">@{p.username}</p>
-              {nickname && <p className="pv-nick">Lo tienes como “{nickname}”</p>}
+              {nickname && <p className="pv-nick" title="Apodo que le pusiste (solo tú lo ves)">“{nickname}”</p>}
               {status && <p className={`pv-status ${status.state}`}><i aria-hidden="true" /> {status.label}</p>}
             </div>
             {p.bio && (
