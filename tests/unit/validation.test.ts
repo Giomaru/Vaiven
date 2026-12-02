@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOn, birthDateProblem, normalizeUsername, passwordProblem, usernameProblem } from '../../src/lib/validation';
+import { ageOn, birthDateProblem, latestBirthDate, normalizeUsername, passwordProblem, usernameProblem } from '../../src/lib/validation';
 import { friendlyError } from '../../src/lib/errors';
 
 describe('edad mínima (14 años)', () => {
@@ -23,6 +23,17 @@ describe('edad mínima (14 años)', () => {
     expect(birthDateProblem('2010-02-30', '2026-12-03')).not.toBeNull();
     expect(birthDateProblem('2027-01-01', '2026-12-03')).not.toBeNull();
     expect(birthDateProblem('1899-12-31', '2026-12-03')).not.toBeNull();
+  });
+});
+
+describe('calendario de nacimiento', () => {
+  it('no deja elegir fechas de menos de 14 años', () => {
+    expect(latestBirthDate('2026-12-02')).toBe('2012-12-02');
+    expect(birthDateProblem(latestBirthDate('2026-12-02'), '2026-12-02')).toBeNull();
+  });
+  it('el 29 de febrero pasa a 28 si ese año no es bisiesto', () => {
+    expect(latestBirthDate('2028-02-29')).toBe('2014-02-28');
+    expect(birthDateProblem('2014-02-28', '2028-02-29')).toBeNull();
   });
 });
 

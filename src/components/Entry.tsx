@@ -4,7 +4,7 @@ import { supabase, signInWithUsername } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
 import {
   MINIMUM_AGE, REGISTRATION_VERSION, birthDateProblem, displayNameProblem, isEmail, normalizeUsername,
-  passwordProblem, todayInLima, usernameProblem,
+  latestBirthDate, passwordProblem, usernameProblem,
 } from '../lib/validation';
 import { go, type Route } from '../lib/useRoute';
 import { LegalDialog, type LegalDoc } from './Legal';
@@ -250,7 +250,7 @@ function Register() {
             </div>
             <div className="field">
               <label htmlFor="reg-birth">Fecha de nacimiento</label>
-              <input id="reg-birth" type="date" max={todayInLima()} min="1900-01-01" value={birth} onChange={(e) => setBirth(e.target.value)} required />
+              <input id="reg-birth" type="date" max={latestBirthDate()} min="1900-01-01" value={birth} onChange={(e) => setBirth(e.target.value)} required />
               <span className={`hint ${touched && birthProblem ? 'bad' : ''}`}>
                 {touched && birthProblem ? birthProblem : `Debes tener ${MINIMUM_AGE} años o más. Es privada: nadie más la ve.`}
               </span>

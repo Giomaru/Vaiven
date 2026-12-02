@@ -44,6 +44,15 @@ export function ageOn(birthDate: string, today: string): number {
   return age;
 }
 
+/** Última fecha de nacimiento permitida: hoy hace 14 años (29/02 pasa a 28/02 si ese año no es bisiesto). */
+export function latestBirthDate(today: string = todayInLima()): string {
+  const [ty, tm, td] = today.split('-').map(Number);
+  const year = ty - MINIMUM_AGE;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const day = tm === 2 && td === 29 && !leap ? 28 : td;
+  return `${String(year).padStart(4, '0')}-${String(tm).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 export function birthDateProblem(value: string, today: string = todayInLima()): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Indica tu fecha de nacimiento.';
   const d = new Date(`${value}T00:00:00Z`);
