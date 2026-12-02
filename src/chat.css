@@ -161,14 +161,19 @@
 .head-desc + .room-menu { margin-left: 0; }
 /* La barra se adapta al ancho real del chat (celular, tablet con lista al lado, PC). */
 .room { container-type: inline-size; container-name: chat; }
+/* En pantallas angostas (celular): la descripción va dentro del bloque del nombre, como
+   tercera línea alineada bajo el nombre y el estado, en una sola línea con "…". */
+.who-desc-mobile { display: none; }
 @container chat (max-width: 640px) {
-  .room-head { flex-wrap: wrap; row-gap: 6px; }
+  .head-desc { display: none; }
   .room-head .who-btn { flex: 1; min-width: 0; max-width: none; }
-  .room-head .room-menu { order: 2; }
-  .head-desc { order: 3; flex-basis: 100%; margin: 0; }
-  .head-desc > span { font-size: .88rem; padding: 6px 12px; max-width: 100%; }
-  /* En pantallas angostas: una sola línea con "…"; al tocarla se abre el perfil completo. */
-  .head-desc-text { white-space: nowrap; text-overflow: ellipsis; max-height: none; }
+  .who-btn .who .who-desc-mobile {
+    display: block; max-width: 100%; margin-top: 3px; padding: 2px 10px; width: fit-content;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    border-radius: 999px; background: color-mix(in srgb, var(--coral) 12%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--coral) 25%, transparent);
+    color: var(--text); font-weight: 800; font-size: .8rem; line-height: 1.5;
+  }
 }
 
 /* Emojis: solos (1 a 3) se ven 4 veces más grandes; dentro de un texto, al doble */

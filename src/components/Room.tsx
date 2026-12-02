@@ -396,6 +396,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
                 ? <TypingLabel id={conversation.peer_id} showPresence={conversation.peer_show_presence} lastSeenAt={conversation.peer_last_seen_at} />
                 : <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>}
             </span>
+            {conversation.peer_bio && <span className="who-desc-mobile">{conversation.peer_bio}</span>}
           </span>
         </button>
         {conversation.peer_bio && (
