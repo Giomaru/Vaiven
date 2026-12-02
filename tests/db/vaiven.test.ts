@@ -194,9 +194,12 @@ describe('tiempo real', () => {
       const channel = beto.db
         .channel(`test-${run}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${room}` }, (p) => {
+          // Tras reiniciar la base pueden llegar mensajes anteriores: se espera el propio.
+          const body = (p.new as { body: string }).body;
+          if (body !== 'en tiempo real ⚡') return;
           clearTimeout(timer);
           beto.db.removeChannel(channel);
-          resolve((p.new as { body: string }).body);
+          resolve(body);
         })
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {

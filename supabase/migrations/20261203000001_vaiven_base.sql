@@ -307,6 +307,9 @@ alter table public.profiles           enable row level security;
 alter table public.conversations      enable row level security;
 alter table public.messages           enable row level security;
 alter table public.conversation_reads enable row level security;
+-- Segunda capa: el esquema privado ya no es accesible desde la API, pero sin
+-- políticas nadie más que el dueño (las funciones SECURITY DEFINER) puede leerla.
+alter table vaiven_private.account_details enable row level security;
 
 revoke all on public.profiles, public.conversations, public.messages, public.conversation_reads from anon, authenticated;
 grant select on public.profiles, public.conversations, public.messages, public.conversation_reads to authenticated;
