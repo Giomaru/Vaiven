@@ -26,8 +26,8 @@ export default function Portada() {
             <a href="#/entrar" className="btn btn-ghost btn-lg">Ya tengo cuenta</a>
           </div>
           <ul className="hero-checks">
-            <li><Check size={16} /> Gratis</li>
-            <li><Check size={16} /> Desde los 14 años</li>
+            <li><Check size={16} /> Gratis y sin anuncios</li>
+            <li><Check size={16} /> Tiempo real</li>
             <li><Check size={16} /> Celular y PC</li>
           </ul>
         </div>
