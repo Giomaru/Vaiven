@@ -57,7 +57,7 @@ Decisiones de seguridad:
 ## Pruebas
 
 - **20 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte, textos de "última vez" y detección de emojis.
-- **55 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
+- **58 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, límites de nombre y @usuario, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
 
 ## Ejecutar en local
 
