@@ -146,8 +146,9 @@
 .pv-since { color: var(--muted); font-size: .85rem; margin: 18px 0 14px; }
 
 @media (max-width: 560px) {
-  .dialog-back:has(.profile-editor), .dialog-back:has(.profile-view) { padding: 0; place-items: end center; }
-  .profile-editor, .profile-view { border-radius: 24px 24px 0 0; max-height: 94vh; }
+  /* En pantallas angostas: un margen alrededor para ver el fondo y poder tocar afuera para cerrar. */
+  .dialog-back:has(.profile-editor), .dialog-back:has(.profile-view) { padding: 12px; place-items: center; }
+  .profile-editor, .profile-view { border-radius: 22px; max-height: calc(100dvh - 24px); }
   .cropper-actions .btn { flex: 1; }
   .cropper-actions .btn-primary { flex-basis: 100%; }
 }
