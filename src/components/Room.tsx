@@ -39,7 +39,7 @@ interface Props {
 
 /** Punto del mensaje: plomo = enviando, amarillo = enviado, verde = visto. */
 type Tick = 'sending' | 'sent' | 'seen';
-const TICK_LABEL: Record<Tick, string> = { sending: 'Enviando', sent: 'Enviado', seen: 'Visto' };
+const TICK_LABEL: Record<Tick, string> = { sending: 'Enviando…', sent: 'Enviado', seen: 'Visto' };
 
 /** Imagen elegida para enviar: se guarda el original para poder volver a recortarla. */
 interface Draft {
@@ -454,7 +454,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
                   <span className="meta">
                     {images.length > 1 && <span className="album-count">{images.length} fotos · </span>}
                     {timeOf(last.created_at)}
-                    {tick && !failed && <i className={`tick ${tick}`} title={TICK_LABEL[tick]} aria-label={TICK_LABEL[tick]} />}
+                    {tick && !failed && <i className={`tick ${tick}`} data-tip={TICK_LABEL[tick]} aria-label={TICK_LABEL[tick]} tabIndex={0} />}
                   </span>
                   {failed && <button className="retry" onClick={() => retry(group)}>No se envió · Reintentar</button>}
                 </div>

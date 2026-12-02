@@ -186,3 +186,44 @@
 /* Las imágenes nunca se salen de su burbuja en pantallas angostas. */
 .msg .bubble { min-width: 0; }
 .chat-image, .album { max-width: 100%; }
+
+/* Visor: la imagen entra completa en la pantalla; con zoom se puede arrastrar */
+.viewer { padding: 0; cursor: default; }
+.viewer-stage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; padding: 56px 72px 76px; }
+.viewer-stage img {
+  max-width: min(100%, calc(100vw - 144px)); max-height: calc(100dvh - 132px); width: auto; height: auto; object-fit: contain;
+  border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); transition: transform .12s ease; user-select: none;
+}
+.viewer-stage.zoomed { cursor: grab; }
+.viewer-stage.dragging img { transition: none; }
+.viewer-stage.zoomed.dragging { cursor: grabbing; }
+.viewer-close, .viewer-count, .viewer-nav, .viewer-zoom { z-index: 2; }
+.viewer-zoom {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff; font-weight: 800; font-size: .85rem;
+}
+.viewer-zoom .icon-btn { color: #fff; }
+.viewer-zoom .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .2); color: #fff; }
+.viewer-zoom .icon-btn:disabled { opacity: .4; }
+.viewer-zoom span { min-width: 52px; text-align: center; }
+@media (max-width: 600px) {
+  .viewer-stage { padding: 52px 8px 72px; }
+  .viewer-stage img { max-width: calc(100vw - 16px); max-height: calc(100dvh - 124px); }
+}
+
+/* Mensajito al pasar el puntero por el punto: "Enviado", "Visto", "Disponible"… */
+.tick, .status-dot { position: relative; }
+.tick { cursor: help; outline: none; }
+.tick::before { content: ''; position: absolute; inset: -7px; }
+.tick::after, .status-dot::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -8px; z-index: 30;
+  white-space: nowrap; padding: 4px 9px; border-radius: 8px; background: rgba(15, 8, 14, .94); color: #fff;
+  font-style: normal; font-weight: 700; font-size: .74rem; line-height: 1.2; letter-spacing: 0; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .12s, transform .12s;
+}
+.status-dot::after { right: auto; left: 50%; transform: translate(-50%, -3px); }
+.tick:hover::after, .tick:focus-visible::after { opacity: 1; transform: translateY(0); }
+.avatar-wrap:hover .status-dot::after { opacity: 1; transform: translate(-50%, 0); }
+
+/* Espacio al final de la conversación para que el mensajito del último punto no se corte. */
+.messages { padding-bottom: 38px; }

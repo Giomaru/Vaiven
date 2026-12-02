@@ -41,7 +41,7 @@ export default function Avatar(props: Props) {
       <span
         className={`status-dot ${props.status.state}`}
         style={{ width: dot, height: dot }}
-        title={DOT_TITLE[props.status.state]}
+        data-tip={DOT_TITLE[props.status.state]}
       />
     </span>
   );

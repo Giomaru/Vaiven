@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { ChevronLeft, ChevronRight, ImageOff, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { signedUrl } from '../lib/chatImages';
 
 function useImageUrl(path: string | null, localUrl?: string) {
@@ -34,33 +34,125 @@ export default function ChatImage(props: {
   );
 }
 
+const MAX_VIEW_ZOOM = 5;
+
 export interface ViewerItem { path: string | null; localUrl?: string }
 
-/** Vista a pantalla completa; con varias imágenes se pasa de una a otra (flechas o teclado). */
+/** Vista a pantalla completa: la imagen se ve entera; se puede acercar (rueda, +/−, doble
+ * clic o pellizco), arrastrar cuando está acercada y pasar de una a otra con las flechas. */
 export function ImageViewer({ items, start, onClose }: { items: ViewerItem[]; start: number; onClose: () => void }) {
   const [index, setIndex] = useState(start);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  const moved = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   const item = items[index];
   const { url, failed } = useImageUrl(item.path, item.localUrl);
   const many = items.length > 1;
-  const go = (d: number) => setIndex((i) => (i + d + items.length) % items.length);
+
+  const reset = () => { setZoom(1); setPan({ x: 0, y: 0 }); };
+  const go = (d: number) => { setIndex((i) => (i + d + items.length) % items.length); reset(); };
+  const zoomTo = (z: number) => {
+    const next = Math.min(MAX_VIEW_ZOOM, Math.max(1, z));
+    setZoom(next);
+    if (next === 1) setPan({ x: 0, y: 0 });
+  };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
       if (many && e.key === 'ArrowRight') go(1);
       if (many && e.key === 'ArrowLeft') go(-1);
+      if (e.key === '+' || e.key === '=') zoomTo(zoom * 1.25);
+      if (e.key === '-') zoomTo(zoom / 1.25);
     };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
+    document.addEventListener('keydown', key, true);
+    return () => document.removeEventListener('keydown', key, true);
   });
 
+  // Rueda del mouse para acercar o alejar (listener no pasivo para que la página no se mueva).
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom((z) => {
+        const next = Math.min(MAX_VIEW_ZOOM, Math.max(1, z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+        if (next === 1) setPan({ x: 0, y: 0 });
+        return next;
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  function down(e: PointerEvent<HTMLDivElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved.current = false;
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+    }
+    setDragging(true);
+  }
+
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const prev = pointers.current.get(e.pointerId);
+    if (!prev) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()];
+      zoomTo(pinch.current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.current.dist));
+      moved.current = true;
+      return;
+    }
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    if (Math.abs(dx) + Math.abs(dy) > 2) moved.current = true;
+    if (zoom > 1) setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
+  }
+
+  function up(e: PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    if (pointers.current.size === 0) setDragging(false);
+  }
+
+  // Un clic en el fondo (sin arrastrar y sin zoom) cierra el visor.
+  function clickBackground(e: MouseEvent<HTMLDivElement>) {
+    if (e.target === e.currentTarget && !moved.current && zoom === 1) onClose();
+  }
+
+  const stop = (e: MouseEvent) => e.stopPropagation();
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label="Imagen" onClick={onClose}>
+    <div className="viewer" role="dialog" aria-modal="true" aria-label="Imagen">
       <button type="button" className="icon-btn viewer-close" aria-label="Cerrar" onClick={onClose}><X /></button>
       {many && <span className="viewer-count">{index + 1} / {items.length}</span>}
-      {many && <button type="button" className="icon-btn viewer-nav prev" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); go(-1); }}><ChevronLeft size={28} /></button>}
-      {url && !failed ? <img src={url} alt="" onClick={(e) => e.stopPropagation()} /> : <span className="viewer-wait">{failed ? 'No se pudo cargar' : 'Cargando…'}</span>}
-      {many && <button type="button" className="icon-btn viewer-nav next" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); go(1); }}><ChevronRight size={28} /></button>}
+      <div
+        ref={stageRef} className={`viewer-stage ${zoom > 1 ? 'zoomed' : ''} ${dragging ? 'dragging' : ''}`}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onClick={clickBackground}
+        onDoubleClick={() => (zoom > 1 ? reset() : zoomTo(2.5))}
+      >
+        {url && !failed ? (
+          <img
+            src={url} alt="" draggable={false}
+            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+          />
+        ) : <span className="viewer-wait">{failed ? 'No se pudo cargar' : 'Cargando…'}</span>}
+      </div>
+      {many && <button type="button" className="icon-btn viewer-nav prev" aria-label="Anterior" onClick={(e) => { stop(e); go(-1); }}><ChevronLeft size={28} /></button>}
+      {many && <button type="button" className="icon-btn viewer-nav next" aria-label="Siguiente" onClick={(e) => { stop(e); go(1); }}><ChevronRight size={28} /></button>}
+      <div className="viewer-zoom" onClick={stop}>
+        <button type="button" className="icon-btn" aria-label="Alejar" disabled={zoom <= 1} onClick={() => zoomTo(zoom / 1.5)}><ZoomOut size={20} /></button>
+        <span>{Math.round(zoom * 100)} %</span>
+        <button type="button" className="icon-btn" aria-label="Acercar" disabled={zoom >= MAX_VIEW_ZOOM} onClick={() => zoomTo(zoom * 1.5)}><ZoomIn size={20} /></button>
+        {zoom > 1 && <button type="button" className="icon-btn" aria-label="Ver completa" title="Ver completa" onClick={reset}><Maximize2 size={18} /></button>}
+      </div>
     </div>
   );
 }

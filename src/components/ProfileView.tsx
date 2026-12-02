@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MessageCircle, UserPlus, X } from 'lucide-react';
 import { avatarUrl } from '../lib/supabase';
 import { memberSince } from '../lib/format';
@@ -6,6 +6,7 @@ import { HOBBIES, MUSIC_GENRES, choicesFor } from '../lib/catalog';
 import { AVAILABILITY_LABEL, dotFor, useMyAvailability, usePeerStatus } from '../lib/presence';
 import type { Profile } from '../lib/types';
 import Avatar from './Avatar';
+import { ImageViewer } from './ChatImage';
 
 interface Props {
   profile: Profile;
@@ -31,11 +32,15 @@ export default function ProfileView({ profile: p, onClose, action, self, nicknam
   const hobbies = choicesFor(p.hobbies, HOBBIES);
   const genres = choicesFor(p.music_genres, MUSIC_GENRES);
 
+  const [zoomPhoto, setZoomPhoto] = useState(false);
+  const photo = avatarUrl(p.avatar_path);
+
   useEffect(() => {
+    if (zoomPhoto) return; // con la foto en grande, Escape cierra solo la foto
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
     document.addEventListener('keydown', esc, true);
     return () => document.removeEventListener('keydown', esc, true);
-  }, [onClose]);
+  }, [onClose, zoomPhoto]);
 
   return (
     <div className="dialog-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -45,7 +50,13 @@ export default function ProfileView({ profile: p, onClose, action, self, nicknam
           {self && <span className="pv-tag">Así te ven los demás</span>}
         </div>
         <div className="pv-body">
-          <div className="pv-avatar"><Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size={104} status={status} /></div>
+          {photo ? (
+            <button type="button" className="pv-avatar zoomable" onClick={() => setZoomPhoto(true)} aria-label={`Ver la foto de ${p.display_name} en grande`} title="Ver foto">
+              <Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size={104} status={status} />
+            </button>
+          ) : (
+            <div className="pv-avatar"><Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size={104} status={status} /></div>
+          )}
           <h2 id="pv-name">{p.display_name}</h2>
           <p className="pv-user">@{p.username}</p>
           {nickname && <p className="pv-nick">Lo tienes como “{nickname}”</p>}
@@ -74,6 +85,7 @@ export default function ProfileView({ profile: p, onClose, action, self, nicknam
           </div>
         </div>
       </article>
+      {zoomPhoto && photo && <ImageViewer items={[{ path: null, localUrl: photo }]} start={0} onClose={() => setZoomPhoto(false)} />}
     </div>
   );
 }

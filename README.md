@@ -22,7 +22,7 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Notificaciones del navegador** y **sonido a elección** (campanita, gota, burbuja…) con volumen, y contador de no leídos en la pestaña.
 - **Mensajes en tiempo real**: llegan sin recargar la página.
 - **Visto en tiempo real** con un punto en cada mensaje: plomo = enviando, amarillo = enviado, verde = visto.
-- **Imágenes y galerías** en el chat (botón, o pegar con Ctrl+V): hasta 10 a la vez, cada una se puede **recortar** (original, cuadrada, 4:3, 3:4, 16:9) antes de enviar, con texto opcional; se muestran juntas como galería y se ven en grande pasando de una a otra. Se convierten a WebP en el navegador y se guardan en un bucket **privado** que solo ven las dos personas del chat.
+- **Imágenes y galerías** en el chat (botón, o pegar con Ctrl+V): hasta 10 a la vez, cada una se puede **recortar** (original, cuadrada, 4:3, 3:4, 16:9) antes de enviar, con texto opcional; se muestran juntas como galería y se ven en grande, completas, con zoom (rueda, botones, doble clic o pellizco) y pasando de una a otra. La foto de perfil también se abre en grande desde el perfil. Se convierten a WebP en el navegador y se guardan en un bucket **privado** que solo ven las dos personas del chat.
 - **Reenviar** un mensaje (texto o imagen) a hasta 5 chats; llega marcado como "Reenviado".
 - **Responder citando** un mensaje (al tocar la cita, salta al original).
 - **Emojis** por categorías, sin librerías externas. Si mandas solo 1 a 3 emojis se ven 4 veces más grandes y sin burbuja; dentro de un texto, al doble.

@@ -163,3 +163,6 @@
 .status-choices button:disabled { opacity: .5; cursor: not-allowed; }
 .status-choices small { color: var(--muted); padding: 2px 12px 6px; font-size: .78rem; }
 .menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.pv-avatar.zoomable { border: 0; cursor: zoom-in; display: block; }
+.pv-avatar.zoomable:hover .avatar { filter: brightness(1.08); }
+.pv-avatar.zoomable:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
