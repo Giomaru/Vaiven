@@ -8,14 +8,13 @@ export interface Profile {
   banner_path: string | null;
   hobbies: string[];
   music_genres: string[];
-  favorite_music: string;
   show_presence: boolean;
   last_seen_at: string | null;
   created_at: string;
 }
 
 export const PROFILE_COLUMNS =
-  'id, username, display_name, bio, avatar_path, banner_path, hobbies, music_genres, favorite_music, show_presence, last_seen_at, created_at';
+  'id, username, display_name, bio, avatar_path, banner_path, hobbies, music_genres, show_presence, last_seen_at, created_at';
 
 export interface ConversationItem {
   id: string;
@@ -39,9 +38,16 @@ export interface Message {
   reply_to: number | null;
   client_nonce: string;
   created_at: string;
+  image_path: string | null;
+  image_width: number | null;
+  image_height: number | null;
+  forwarded: boolean;
 }
 
 /** Mensaje en pantalla: puede estar enviándose o haber fallado. */
 export interface UiMessage extends Message {
   status: 'sent' | 'sending' | 'failed';
+  /** Vista previa local de una imagen mientras se sube (y archivo para reintentar). */
+  localUrl?: string;
+  file?: Blob;
 }

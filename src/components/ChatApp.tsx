@@ -179,7 +179,10 @@ export default function ChatApp({ session }: { session: Session }) {
         </aside>
 
         {active ? (
-          <Room key={active.id} me={me} conversation={active} onBack={() => setActive(null)} onError={notify} onShowProfile={() => showPeer(active.peer_id)} />
+          <Room
+            key={active.id} me={me} conversation={active} conversations={conversations}
+            onBack={() => setActive(null)} onError={notify} onNotice={notify} onShowProfile={() => showPeer(active.peer_id)}
+          />
         ) : (
           <section className="welcome">
             <div>

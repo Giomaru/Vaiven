@@ -6,6 +6,7 @@ import {
   MINIMUM_AGE, REGISTRATION_VERSION, birthDateProblem, displayNameProblem, isEmail, normalizeUsername,
   latestBirthDate, passwordProblem, usernameProblem,
 } from '../lib/validation';
+import { NOT_ALLOWED, useTextAllowed } from '../lib/moderation';
 import { go, type Route } from '../lib/useRoute';
 import { LegalDialog, type LegalDoc } from './Legal';
 
@@ -119,6 +120,8 @@ function Register() {
   const [busy, setBusy] = useState(false);
   const [legal, setLegal] = useState<LegalDoc | null>(null);
   const [resent, setResent] = useState(false);
+  const nameOk = useTextAllowed(name);
+  const userOk = useTextAllowed(username, !usernameProblem(username));
 
   // Comprueba si el @usuario está libre mientras se escribe.
   useEffect(() => {
@@ -147,7 +150,7 @@ function Register() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setTouched(true);
-    if (nameProblem || userProblem || birthProblem || !terms || available === false) return;
+    if (nameProblem || userProblem || birthProblem || !terms || available === false || nameOk === false || userOk === false) return;
     setBusy(true);
     setError('');
     const { data, error } = await supabase!.auth.signUp({
@@ -227,7 +230,8 @@ function Register() {
             <div className="field">
               <label htmlFor="reg-name">Nombre</label>
               <input id="reg-name" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
-              {touched && nameProblem && <span className="hint bad">{nameProblem}</span>}
+              {touched && nameProblem ? <span className="hint bad">{nameProblem}</span>
+                : nameOk === false && <span className="hint bad">{NOT_ALLOWED.name}</span>}
             </div>
             <div className="field">
               <label htmlFor="reg-user">Usuario</label>
@@ -240,6 +244,8 @@ function Register() {
               </div>
               {userProblem ? (
                 (touched || username) && <span className="hint bad">{userProblem}</span>
+              ) : userOk === false ? (
+                <span className="hint bad">{NOT_ALLOWED.username}</span>
               ) : available === true ? (
                 <span className="hint ok">¡@{normalizeUsername(username)} está libre! Es único y no se puede cambiar.</span>
               ) : available === false ? (

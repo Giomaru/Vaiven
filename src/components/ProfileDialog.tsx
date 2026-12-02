@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Camera, Eye, ImagePlus, Music, X } from 'lucide-react';
+import { Camera, Eye, ImagePlus, X } from 'lucide-react';
 import { avatarUrl, supabase } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
 import { ageOn, displayNameProblem, todayInLima } from '../lib/validation';
@@ -7,6 +7,7 @@ import { memberSince } from '../lib/format';
 import { HOBBIES, MAX_CHOICES, MUSIC_GENRES, type Choice } from '../lib/catalog';
 import { CENTERED, loadImage, renderCrop, shrinkOriginal, type CropState } from '../lib/crop';
 import { PROFILE_COLUMNS, type Profile } from '../lib/types';
+import { NOT_ALLOWED, useTextAllowed } from '../lib/moderation';
 import Avatar from './Avatar';
 import ImageCropper from './ImageCropper';
 import ProfileView from './ProfileView';
@@ -32,7 +33,6 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
   const [bio, setBio] = useState(p.bio);
   const [hobbies, setHobbies] = useState<string[]>(p.hobbies);
   const [genres, setGenres] = useState<string[]>(p.music_genres);
-  const [favorite, setFavorite] = useState(p.favorite_music);
   const [showPresence, setShowPresence] = useState(p.show_presence);
   const [current, setCurrent] = useState<Profile>(p);
   const [age, setAge] = useState<number | null>(null);
@@ -44,6 +44,8 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
   const pickFor = useRef<Kind>('avatar');
   const objectUrl = useRef<string | null>(null);
   const { onClose } = props;
+  const nameOk = useTextAllowed(name, name.trim() !== p.display_name);
+  const bioOk = useTextAllowed(bio, bio.trim() !== p.bio);
 
   useEffect(() => {
     supabase!.rpc('my_account').then(({ data }) => {
@@ -158,10 +160,11 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
     e.preventDefault();
     const problem = displayNameProblem(name);
     if (problem) return setError(problem);
+    if (nameOk === false) return setError(NOT_ALLOWED.name);
+    if (bioOk === false) return setError(NOT_ALLOWED.bio);
     setBusy(true);
     const saved = await save({
-      display_name: name.trim(), bio: bio.trim(), hobbies, music_genres: genres,
-      favorite_music: favorite.trim(), show_presence: showPresence,
+      display_name: name.trim(), bio: bio.trim(), hobbies, music_genres: genres, show_presence: showPresence,
     });
     setBusy(false);
     if (saved) props.onClose();
@@ -170,7 +173,7 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
   const bannerUrl = avatarUrl(current.banner_path);
   const draft: Profile = {
     ...current, display_name: name.trim() || current.display_name, bio, hobbies,
-    music_genres: genres, favorite_music: favorite, show_presence: showPresence,
+    music_genres: genres, show_presence: showPresence,
   };
 
   return (
@@ -203,21 +206,17 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
 
         <div className="field">
           <label htmlFor="pf-name">Nombre</label>
-          <input id="pf-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+          <input id="pf-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={nameOk === false} />
+          {nameOk === false && <span className="hint bad">{NOT_ALLOWED.name}</span>}
         </div>
         <div className="field">
           <label htmlFor="pf-bio">Sobre ti</label>
           <textarea id="pf-bio" maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Una frase para que te conozcan" />
-          <span className="hint">{bio.length}/160</span>
+          <span className={`hint ${bioOk === false ? 'bad' : ''}`}>{bioOk === false ? NOT_ALLOWED.bio : `${bio.length}/160`}</span>
         </div>
 
         <ChoiceGroup title="Pasatiempos" options={HOBBIES} value={hobbies} onChange={setHobbies} />
         <ChoiceGroup title="Géneros musicales" options={MUSIC_GENRES} value={genres} onChange={setGenres} />
-
-        <div className="field">
-          <label htmlFor="pf-fav"><Music size={15} /> Artista o canción favorita</label>
-          <input id="pf-fav" maxLength={60} value={favorite} onChange={(e) => setFavorite(e.target.value)} placeholder="Ej.: Soda Stereo · De música ligera" />
-        </div>
 
         <label className="switch-row">
           <span>
@@ -230,7 +229,7 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
 
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="pe-save">
-          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+          <button className="btn btn-primary btn-block" disabled={busy || nameOk === false || bioOk === false}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
       </form>

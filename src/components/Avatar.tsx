@@ -15,11 +15,11 @@ interface Props {
   seed: string;
   path?: string | null;
   size?: number;
-  /** Punto verde (disponible), rojo (ocupado) o plomo (desconectado). Sin punto si la persona oculta su estado. */
+  /** Punto verde (disponible), rojo (ocupado), amarillo (ausente) o plomo (desconectado). Sin punto si la persona oculta su estado. */
   status?: { state: DotState } | null;
 }
 
-const DOT_TITLE: Record<DotState, string> = { available: 'Disponible', busy: 'Ocupado', offline: 'Desconectado' };
+const DOT_TITLE: Record<DotState, string> = { available: 'Disponible', busy: 'Ocupado', away: 'Ausente', offline: 'Desconectado' };
 
 export default function Avatar(props: Props) {
   const size = props.size ?? 44;

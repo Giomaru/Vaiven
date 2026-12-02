@@ -143,12 +143,11 @@ describe('perfil completo', () => {
     const hobbies = HOBBIES.slice(0, 7).map((h) => h.key);
     const music = MUSIC_GENRES.slice(-8).map((g) => g.key);
     const { data, error } = await ana.db.from('profiles')
-      .update({ hobbies: [...hobbies, hobbies[0]], music_genres: music, favorite_music: '  Soda Stereo  ' })
-      .eq('id', ana.id).select('hobbies, music_genres, favorite_music').single();
+      .update({ hobbies: [...hobbies, hobbies[0]], music_genres: music })
+      .eq('id', ana.id).select('hobbies, music_genres').single();
     expect(error).toBeNull();
     expect(data?.hobbies).toEqual(hobbies);
     expect(data?.music_genres).toEqual(music);
-    expect(data?.favorite_music).toBe('Soda Stereo');
     // Todas las claves del catálogo de la app existen en la base.
     for (const [column, list] of [['hobbies', HOBBIES], ['music_genres', MUSIC_GENRES]] as const) {
       for (let i = 0; i < list.length; i += 8) {
@@ -158,13 +157,16 @@ describe('perfil completo', () => {
     }
   });
 
-  it('rechaza opciones inventadas, más de 8 o textos largos', async () => {
+  it('rechaza opciones inventadas o más de 8', async () => {
     const invented = await ana.db.from('profiles').update({ hobbies: ['hackear'] }).eq('id', ana.id);
     expect(invented.error).not.toBeNull();
     const many = await ana.db.from('profiles').update({ music_genres: MUSIC_GENRES.slice(0, 9).map((g) => g.key) }).eq('id', ana.id);
     expect(many.error).not.toBeNull();
-    const long = await ana.db.from('profiles').update({ favorite_music: 'x'.repeat(61) }).eq('id', ana.id);
-    expect(long.error).not.toBeNull();
+  });
+
+  it('ya no existe el texto libre de música favorita', async () => {
+    const { error } = await ana.db.from('profiles').update({ favorite_music: 'cualquier cosa' }).eq('id', ana.id);
+    expect(error).not.toBeNull();
   });
 
   it('la portada solo puede ser de la carpeta propia', async () => {
@@ -176,8 +178,39 @@ describe('perfil completo', () => {
 
   it('la búsqueda devuelve el perfil completo', async () => {
     const { data } = await beto.db.rpc('search_profiles', { p_query: `ana_${run}` });
-    expect(data?.[0]?.favorite_music).toBe('Soda Stereo');
+    expect(data?.[0]?.hobbies).toHaveLength(7);
     expect(data?.[0]?.banner_path).toBe(`${ana.id}/b.webp`);
+  });
+});
+
+describe('filtro de malas palabras', () => {
+  it('bloquea insultos en "Sobre ti" y en el nombre, aunque los disfracen', async () => {
+    for (const bio of ['tu puta madre', 'TuPutaMadre', 'p u t a', 'puuuuta', 'put4', 'eres un pendejito', 'hijo de puta']) {
+      const r = await ana.db.from('profiles').update({ bio }).eq('id', ana.id);
+      expect(r.error?.message, bio).toContain('BIO_NOT_ALLOWED');
+    }
+    const name = await ana.db.from('profiles').update({ display_name: 'Señor Mierda' }).eq('id', ana.id);
+    expect(name.error?.message).toContain('NAME_NOT_ALLOWED');
+  });
+
+  it('no bloquea palabras normales que se parecen', async () => {
+    for (const bio of ['Arreglo computadoras', 'Resuelvo disputas', 'Cálculo de vehículos', 'Pollada el sábado', 'Pera y manzana', 'Está paja 😎']) {
+      const r = await ana.db.from('profiles').update({ bio }).eq('id', ana.id);
+      expect(r.error, bio).toBeNull();
+    }
+  });
+
+  it('no deja registrar un @usuario o nombre obsceno', async () => {
+    const user = await client().auth.signUp({ email: `malo_${run}@vaiven.test`, password: 'vaiven2026', options: { data: registration(`put4_${run.slice(0, 6)}`) } });
+    expect(user.error).not.toBeNull();
+    const anon = client();
+    expect((await anon.rpc('text_allowed', { p_text: 'conchatumadre' })).data).toBe(false);
+    expect((await anon.rpc('text_allowed', { p_text: 'Valeria Luna' })).data).toBe(true);
+  });
+
+  it('un perfil con texto antiguo se puede seguir editando en lo demás', async () => {
+    const r = await ana.db.from('profiles').update({ show_presence: true }).eq('id', ana.id);
+    expect(r.error).toBeNull();
   });
 });
 
@@ -338,6 +371,88 @@ describe('tiempo real', () => {
     });
     expect(await received).toBe('en tiempo real ⚡');
   }, 20_000);
+});
+
+describe('vistos', () => {
+  it('cada participante ve hasta dónde leyó la otra persona; nadie más', async () => {
+    const last = await beto.db.from('messages').select('id').eq('conversation_id', room).order('id', { ascending: false }).limit(1).single();
+    expect((await beto.db.rpc('mark_read', { p_conversation: room, p_last_id: last.data!.id })).error).toBeNull();
+    const seenByAna = await ana.db.from('conversation_reads').select('last_read_id').eq('conversation_id', room).eq('user_id', beto.id).single();
+    expect(seenByAna.data?.last_read_id).toBe(last.data!.id);
+    const caroSees = await caro.db.from('conversation_reads').select('*').eq('conversation_id', room);
+    expect(caroSees.data ?? []).toHaveLength(0);
+  });
+
+  it('el visto llega en tiempo real', async () => {
+    const msg = await ana.db.rpc('send_message', { p_conversation: room, p_body: '¿lo viste? 👀', p_nonce: randomUUID() });
+    const seen = new Promise<number>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('No llegó el visto')), 12_000);
+      const channel = ana.db.channel(`reads-${run}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_reads', filter: `conversation_id=eq.${room}` }, (p) => {
+          const row = p.new as { user_id: string; last_read_id: number };
+          if (row.user_id === beto.id && row.last_read_id >= msg.data.id) { clearTimeout(timer); ana.db.removeChannel(channel); resolve(row.last_read_id); }
+        })
+        .subscribe(async (s) => {
+          if (s === 'SUBSCRIBED') {
+            await new Promise((r) => setTimeout(r, 2000));
+            await beto.db.rpc('mark_read', { p_conversation: room, p_last_id: msg.data.id });
+          }
+        });
+    });
+    expect(await seen).toBe(msg.data.id);
+  }, 20_000);
+});
+
+describe('imágenes en el chat', () => {
+  const webp = new Blob([Uint8Array.from([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80])], { type: 'image/webp' });
+  let path: string;
+
+  it('solo los participantes suben imágenes, cada quien en su carpeta', async () => {
+    path = `${room}/${ana.id}/${randomUUID()}.webp`;
+    expect((await ana.db.storage.from('chat').upload(path, webp, { contentType: 'image/webp' })).error).toBeNull();
+    const asOther = await ana.db.storage.from('chat').upload(`${room}/${beto.id}/${randomUUID()}.webp`, webp, { contentType: 'image/webp' });
+    expect(asOther.error).not.toBeNull();
+    const intruder = await caro.db.storage.from('chat').upload(`${room}/${caro.id}/${randomUUID()}.webp`, webp, { contentType: 'image/webp' });
+    expect(intruder.error).not.toBeNull();
+  });
+
+  it('envía una imagen sin texto y la otra persona la ve; nadie más', async () => {
+    const sent = await ana.db.rpc('send_message', {
+      p_conversation: room, p_body: '', p_nonce: randomUUID(), p_image_path: path, p_image_width: 800, p_image_height: 600,
+    });
+    expect(sent.error).toBeNull();
+    expect(sent.data.image_path).toBe(path);
+    const list = await beto.db.rpc('list_conversations');
+    expect(list.data.find((c: { id: string }) => c.id === room).last_message_preview).toBe('📷 Foto');
+    expect((await beto.db.storage.from('chat').download(path)).error).toBeNull();
+    expect((await caro.db.storage.from('chat').download(path)).error).not.toBeNull();
+  });
+
+  it('rechaza imágenes que no se subieron o de otra conversación', async () => {
+    const missing = await ana.db.rpc('send_message', {
+      p_conversation: room, p_body: '', p_nonce: randomUUID(), p_image_path: `${room}/${ana.id}/${randomUUID()}.webp`, p_image_width: 10, p_image_height: 10,
+    });
+    expect(missing.error).not.toBeNull();
+    const other = (await ana.db.rpc('open_conversation', { p_peer: caro.id })).data as string;
+    const foreign = await ana.db.rpc('send_message', {
+      p_conversation: other, p_body: '', p_nonce: randomUUID(), p_image_path: path, p_image_width: 10, p_image_height: 10,
+    });
+    expect(foreign.error).not.toBeNull();
+    const empty = await ana.db.rpc('send_message', { p_conversation: room, p_body: '', p_nonce: randomUUID() });
+    expect(empty.error).not.toBeNull();
+  });
+
+  it('reenvía copiando la imagen al otro chat y lo marca como reenviado', async () => {
+    const other = (await ana.db.rpc('open_conversation', { p_peer: caro.id })).data as string;
+    const copy = `${other}/${ana.id}/${randomUUID()}.webp`;
+    expect((await ana.db.storage.from('chat').copy(path, copy)).error).toBeNull();
+    const fwd = await ana.db.rpc('send_message', {
+      p_conversation: other, p_body: 'mira 👇', p_nonce: randomUUID(), p_image_path: copy, p_image_width: 800, p_image_height: 600, p_forwarded: true,
+    });
+    expect(fwd.error).toBeNull();
+    expect(fwd.data.forwarded).toBe(true);
+    expect((await caro.db.storage.from('chat').download(copy)).error).toBeNull();
+  });
 });
 
 describe('originales privados para volver a recortar', () => {

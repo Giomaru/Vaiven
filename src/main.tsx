@@ -4,6 +4,7 @@ import App from './App';
 import './styles.css';
 import './landing.css';
 import './profile.css';
+import './chat.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

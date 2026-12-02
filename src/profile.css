@@ -1,7 +1,7 @@
 /* =============================================================================
    Perfil: editor, vista, recorte de imágenes y estado en línea
    ========================================================================== */
-:root { --online: #22c55e; --busy: #ef4444; --offline: #9a8f98; }
+:root { --online: #22c55e; --busy: #ef4444; --away: #f5b301; --offline: #9a8f98; }
 
 /* Punto de estado sobre el avatar */
 .avatar-wrap { position: relative; display: inline-block; flex: none; }
@@ -12,6 +12,7 @@
 }
 .status-dot.available { background: var(--online); }
 .status-dot.busy { background: var(--busy); }
+.status-dot.away { background: var(--away); }
 .status-dot.offline { background: var(--offline); }
 
 /* Cabecera del chat: toca a la persona para ver su perfil */
@@ -25,6 +26,7 @@
 .who-btn .who span { font-size: .85rem; color: var(--muted); }
 .who-btn .who span.st-available { color: var(--online); font-weight: 800; }
 .who-btn .who span.st-busy { color: var(--busy); font-weight: 800; }
+.who-btn .who span.st-away { color: var(--away); font-weight: 800; }
 
 .btn-sm { min-height: 34px; padding: 0 12px; font-size: .88rem; gap: 6px; }
 
@@ -134,12 +136,12 @@
 .pv-status.available { color: var(--online); }
 .pv-status.available i { background: var(--online); box-shadow: 0 0 0 4px color-mix(in srgb, var(--online) 25%, transparent); }
 .pv-status.busy { color: var(--busy); }
+.pv-status.away { color: var(--away); }
+.pv-status.away i { background: var(--away); box-shadow: 0 0 0 4px color-mix(in srgb, var(--away) 25%, transparent); }
 .pv-status.busy i { background: var(--busy); box-shadow: 0 0 0 4px color-mix(in srgb, var(--busy) 25%, transparent); }
 .pv-bio { margin: 14px 0 0; line-height: 1.5; white-space: pre-wrap; }
 .pv-body section { margin-top: 18px; }
 .pv-body h3 { margin: 0 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.pv-fav { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; }
-.pv-fav svg { color: var(--coral); flex: none; }
 .pv-empty { color: var(--muted); margin: 16px 0 0; }
 .pv-since { color: var(--muted); font-size: .85rem; margin: 18px 0 14px; }
 
@@ -156,6 +158,7 @@
 .status-choices .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
 .status-choices .dot.available { background: var(--online); }
 .status-choices .dot.busy { background: var(--busy); }
+.status-choices .dot.away { background: var(--away); }
 .status-choices .check { margin-left: auto; color: var(--coral); }
 .status-choices button:disabled { opacity: .5; cursor: not-allowed; }
 .status-choices small { color: var(--muted); padding: 2px 12px 6px; font-size: .78rem; }

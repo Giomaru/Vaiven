@@ -17,12 +17,16 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Recuperación de contraseña** por correo.
 - **Buscar personas solo por @usuario exacto** (con o sin @): nadie aparece por escribir una parte del nombre. Antes de escribirle, ves su perfil.
 - **Mensajes en tiempo real**: llegan sin recargar la página.
+- **Visto en tiempo real** con un punto en cada mensaje: plomo = enviando, amarillo = enviado, verde = visto.
+- **Imágenes** en el chat (botón, o pegar con Ctrl+V): se reducen y convierten a WebP en el navegador, se guardan en un bucket **privado** que solo ven las dos personas del chat y se abren en grande al tocarlas.
+- **Reenviar** un mensaje (texto o imagen) a hasta 5 chats; llega marcado como "Reenviado".
 - **Responder citando** un mensaje (al tocar la cita, salta al original).
 - **Emojis** por categorías, sin librerías externas.
 - **Envío instantáneo** con reintento si falla la red, sin duplicar mensajes.
 - **No leídos** por conversación y lista de chats ordenada por actividad.
-- **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir, y artista o canción favorita.
-- **Estado en línea** con Realtime Presence en un canal privado: **verde** = disponible, **rojo** = ocupado (cada quien lo elige en el menú) y **plomo** = ausente o desconectado, con "últ. vez hoy a las…". Cada persona puede ocultar su estado.
+- **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir de una lista (sin texto libre que se pueda usar para insultar).
+- **Filtro de malas palabras** en nombre, @usuario y "Sobre ti", aplicado en la base de datos: detecta mayúsculas, tildes, números en lugar de letras (put4), letras repetidas o separadas (p u t a) y frases pegadas, sin bloquear palabras normales como "computadora" o "disputa".
+- **Estado en línea** con Realtime Presence en un canal privado: **verde** = disponible, **rojo** = ocupado, **amarillo** = ausente (se elige en el menú, o aparece solo al dejar la pestaña en segundo plano o tras 5 minutos sin usarla) y **plomo** = desconectado, con "últ. vez hoy a las…". Cada persona puede ocultar su estado.
 - **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular, tablet y PC.
 
 ## Cómo está construido
@@ -49,7 +53,7 @@ Decisiones de seguridad:
 ## Pruebas
 
 - **17 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte y textos de "última vez".
-- **35 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **en línea / última vez**, originales privados y permisos de fotos.
+- **46 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, originales privados y permisos de fotos.
 
 ## Ejecutar en local
 

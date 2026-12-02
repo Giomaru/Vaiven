@@ -1,12 +1,12 @@
 import { Check } from 'lucide-react';
-import { AVAILABILITY_LABEL, useMyAvailability, type Availability } from '../lib/presence';
+import { AVAILABILITY_LABEL, dotFor, useMyAvailability, type Availability } from '../lib/presence';
 import type { Profile } from '../lib/types';
 import Avatar from './Avatar';
 
 /** Mi foto en la barra lateral, con el punto de mi estado. */
 export function MyAvatar({ profile }: { profile: Profile }) {
   const { mine } = useMyAvailability();
-  const status = profile.show_presence ? { state: mine === 'ocupado' ? 'busy' as const : 'available' as const } : null;
+  const status = profile.show_presence ? { state: dotFor(mine) } : null;
   return <Avatar name={profile.display_name} seed={profile.id} path={profile.avatar_path} size={36} status={status} />;
 }
 
@@ -16,6 +16,7 @@ export function StatusChoices({ disabled, onPicked }: { disabled: boolean; onPic
   const options: { value: Availability; dot: string; hint: string }[] = [
     { value: 'disponible', dot: 'available', hint: 'Punto verde' },
     { value: 'ocupado', dot: 'busy', hint: 'Punto rojo' },
+    { value: 'ausente', dot: 'away', hint: 'Punto amarillo' },
   ];
   return (
     <div className="status-choices" role="group" aria-label="Mi estado">

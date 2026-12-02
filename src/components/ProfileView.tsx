@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { MessageCircle, Music, X } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { avatarUrl } from '../lib/supabase';
 import { memberSince } from '../lib/format';
 import { HOBBIES, MUSIC_GENRES, choicesFor } from '../lib/catalog';
-import { AVAILABILITY_LABEL, useMyAvailability, usePeerStatus } from '../lib/presence';
+import { AVAILABILITY_LABEL, dotFor, useMyAvailability, usePeerStatus } from '../lib/presence';
 import type { Profile } from '../lib/types';
 import Avatar from './Avatar';
 
@@ -21,7 +21,7 @@ export default function ProfileView({ profile: p, onClose, action, self }: Props
   const peer = usePeerStatus(p.id, p.show_presence, p.last_seen_at);
   const { mine } = useMyAvailability();
   const status = self
-    ? (p.show_presence ? { state: mine === 'ocupado' ? 'busy' as const : 'available' as const, label: AVAILABILITY_LABEL[mine] } : null)
+    ? (p.show_presence ? { state: dotFor(mine), label: AVAILABILITY_LABEL[mine] } : null)
     : peer;
   const banner = avatarUrl(p.banner_path);
   const hobbies = choicesFor(p.hobbies, HOBBIES);
@@ -59,13 +59,7 @@ export default function ProfileView({ profile: p, onClose, action, self }: Props
               <div className="chips">{genres.map((g) => <span key={g.key} className="chip static">{g.emoji} {g.label}</span>)}</div>
             </section>
           )}
-          {p.favorite_music && (
-            <section>
-              <h3>Música favorita</h3>
-              <p className="pv-fav"><Music size={16} /> {p.favorite_music}</p>
-            </section>
-          )}
-          {!p.bio && hobbies.length === 0 && genres.length === 0 && !p.favorite_music && (
+          {!p.bio && hobbies.length === 0 && genres.length === 0 && (
             <p className="pv-empty">{self ? 'Agrega una biografía, pasatiempos y música para que te conozcan.' : 'Todavía no completó su perfil.'}</p>
           )}
           <p className="pv-since">{memberSince(p.created_at)}</p>
