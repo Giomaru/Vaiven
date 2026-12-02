@@ -60,7 +60,7 @@ export default function ProfileView({ profile: p, onClose, action, self, nicknam
           {/* Nombre y estado a la izquierda; la descripción, centrada en el espacio de la derecha. */}
           <div className={`pv-top ${p.bio ? 'has-bio' : ''}`}>
             <div className="pv-ident">
-              <h2 id="pv-name">{p.display_name}</h2>
+              <h2 id="pv-name" className={p.display_name.length > 12 ? 'long' : ''}>{p.display_name}</h2>
               <p className="pv-user">@{p.username}</p>
               {nickname && <p className="pv-nick" title="Apodo que le pusiste (solo tú lo ves)">“{nickname}”</p>}
               {status && <p className={`pv-status ${status.state}`}><i aria-hidden="true" /> {status.label}</p>}
