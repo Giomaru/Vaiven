@@ -5,7 +5,10 @@ export default function Portada() {
   return (
     <div className="landing">
       <header className="landing-nav">
-        <a href="#/" aria-label="Vaivén, inicio"><img src="/brand/logo-horizontal-transparente.svg" alt="Vaivén" className="landing-logo only-light" /><img src="/brand/logo-horizontal-claro.svg" alt="Vaivén" className="landing-logo only-dark" /></a>
+        <a href="#/" className="landing-brand" aria-label="Vaivén, inicio">
+          <img src="/brand/simbolo-transparente.svg" alt="" className="landing-symbol" />
+          <span className="landing-wordmark">Vaivén</span>
+        </a>
         <nav>
           <button type="button" className="nav-link" onClick={() => document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' })}>Cómo funciona</button>
           <a href="#/privacidad" className="nav-link">Privacidad</a>

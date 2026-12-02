@@ -135,3 +135,18 @@ a.btn { text-decoration: none; }
   .entry-brand .entry-hero h1 { margin: 22px 0 18px; }
   .entry-brand .entry-foot { text-align: left; }
 }
+
+/* Marca en la barra de la portada: ícono y nombre más grandes y legibles */
+.landing-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.landing-symbol { height: 46px; width: auto; }
+.landing-wordmark { font-family: var(--font-brand); font-weight: 600; font-size: 1.75rem; line-height: 1; color: var(--plum); letter-spacing: .01em; }
+:root[data-theme='dark'] .landing-wordmark { color: var(--cream); }
+@media (max-width: 720px) {
+  .landing-symbol { height: 38px; }
+  .landing-wordmark { font-size: 1.45rem; }
+}
+
+/* Marca en la barra de chats */
+.side-brand { display: inline-flex; align-items: center; gap: 8px; height: auto; }
+.side-brand img { height: 36px; width: auto; }
+.side-brand .landing-wordmark { font-size: 1.4rem; }

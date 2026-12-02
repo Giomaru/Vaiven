@@ -216,7 +216,10 @@ export default function ChatApp({ session }: { session: Session }) {
       <div className={`app ${active ? 'in-room' : ''}`}>
         <aside className="sidebar" aria-label="Chats">
           <div className="sidebar-head">
-            <img className="brand" src={theme === 'dark' ? '/brand/logo-horizontal-claro.svg' : '/brand/logo-horizontal-transparente.svg'} alt="Vaivén" />
+            <span className="brand side-brand" aria-label="Vaivén">
+              <img src="/brand/simbolo-transparente.svg" alt="" />
+              <span className="landing-wordmark">Vaivén</span>
+            </span>
             <button
               className="icon-btn bell" onClick={() => setShowSettings(true)}
               aria-label="Notificaciones y sonidos" title="Notificaciones y sonidos"
