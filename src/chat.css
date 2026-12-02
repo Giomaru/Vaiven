@@ -146,10 +146,10 @@
 .viewer-nav.next { right: 14px; }
 .viewer-wait { color: #fff; }
 
-/* Descripción de la otra persona, destacada en el centro de la barra del chat */
+/* Descripción de la otra persona, destacada en la barra del chat, separada del nombre */
 .room-head .who-btn { flex: none; max-width: 40%; }
 .head-desc {
-  flex: 1; min-width: 0; display: flex; justify-content: center; margin: 0 12px;
+  flex: 1; min-width: 0; display: flex; justify-content: flex-start; margin: 0 12px 0 clamp(28px, 4vw, 56px);
 }
 .head-desc > span {
   max-width: 560px; padding: 8px 16px; border-radius: 16px;
