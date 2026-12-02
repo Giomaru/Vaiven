@@ -166,3 +166,23 @@
 .pv-avatar.zoomable { border: 0; cursor: zoom-in; display: block; }
 .pv-avatar.zoomable:hover .avatar { filter: brightness(1.08); }
 .pv-avatar.zoomable:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+/* Perfil: la descripción va a la derecha del nombre, centrada en ese espacio */
+.pv-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.pv-top.has-bio { grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; }
+.pv-ident { min-width: 0; max-width: 220px; }
+.pv-ident h2 { overflow-wrap: anywhere; }
+.pv-bio-card {
+  margin: 10px 0 0; padding: 14px 16px; border-radius: 18px; justify-self: stretch;
+  display: grid; justify-items: center; gap: 6px; text-align: center;
+  background: color-mix(in srgb, var(--coral) 8%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--coral) 22%, transparent);
+}
+.pv-bio-card svg { color: var(--coral); }
+.pv-bio-card p { margin: 0; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 400px) {
+  .pv-top.has-bio { grid-template-columns: minmax(0, 1fr); }
+  .pv-ident { max-width: none; }
+}
+
+/* Perfil: las opciones (pasatiempos y géneros) centradas; los títulos siguen a la izquierda */
+.pv-body section .chips { justify-content: center; }

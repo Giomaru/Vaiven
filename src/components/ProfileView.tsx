@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, UserPlus, X } from 'lucide-react';
+import { MessageCircle, Quote, UserPlus, X } from 'lucide-react';
 import { avatarUrl } from '../lib/supabase';
 import { memberSince } from '../lib/format';
 import { HOBBIES, MUSIC_GENRES, choicesFor } from '../lib/catalog';
@@ -57,11 +57,21 @@ export default function ProfileView({ profile: p, onClose, action, self, nicknam
           ) : (
             <div className="pv-avatar"><Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size={104} status={status} /></div>
           )}
-          <h2 id="pv-name">{p.display_name}</h2>
-          <p className="pv-user">@{p.username}</p>
-          {nickname && <p className="pv-nick">Lo tienes como “{nickname}”</p>}
-          {status && <p className={`pv-status ${status.state}`}><i aria-hidden="true" /> {status.label}</p>}
-          {p.bio && <p className="pv-bio">{p.bio}</p>}
+          {/* Nombre y estado a la izquierda; la descripción, centrada en el espacio de la derecha. */}
+          <div className={`pv-top ${p.bio ? 'has-bio' : ''}`}>
+            <div className="pv-ident">
+              <h2 id="pv-name">{p.display_name}</h2>
+              <p className="pv-user">@{p.username}</p>
+              {nickname && <p className="pv-nick">Lo tienes como “{nickname}”</p>}
+              {status && <p className={`pv-status ${status.state}`}><i aria-hidden="true" /> {status.label}</p>}
+            </div>
+            {p.bio && (
+              <blockquote className="pv-bio-card">
+                <Quote size={16} aria-hidden="true" />
+                <p>{p.bio}</p>
+              </blockquote>
+            )}
+          </div>
 
           {hobbies.length > 0 && (
             <section>
