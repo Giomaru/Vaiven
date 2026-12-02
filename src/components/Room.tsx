@@ -16,6 +16,7 @@ import ChatImage, { ImageViewer, type ViewerItem } from './ChatImage';
 import ForwardDialog from './ForwardDialog';
 import ImageCropper, { type AspectChoice } from './ImageCropper';
 import { ConfirmDialog } from './Dialogs';
+import { isJumbo, withBigEmoji } from '../lib/emoji';
 
 const PAGE = 50;
 const MAX = 2000;
@@ -416,13 +417,15 @@ export default function Room({ me, conversation, conversations, onBack, onError,
           const failed = group.some((m) => m.status === 'failed');
           const items: ViewerItem[] = images.map((m) => ({ path: m.image_path, localUrl: m.localUrl }));
           const shown = images.length > 4 ? images.slice(0, 4) : images;
+          // Solo 1 a 3 emojis (sin imágenes): se ven gigantes y sin burbuja.
+          const jumbo = !images.length && isJumbo(caption);
           return (
             <Fragment key={first.client_nonce + first.sender_id}>
               {newDay && <div className="day-sep">{dayLabel(first.created_at)}</div>}
               <div id={last.id > 0 ? `msg-${last.id}` : undefined} className={`msg ${mine ? 'me' : 'peer'} ${failed ? 'failed' : ''} ${flash !== null && group.some((m) => m.id === flash) ? 'flash' : ''}`}>
                 {group.slice(0, -1).map((m) => m.id > 0 && <span key={m.id} id={`msg-${m.id}`} className="anchor" />)}
                 {mine && actions(group)}
-                <div className={`bubble ${images.length ? 'has-image' : ''} ${images.length && !caption ? 'image-only' : ''}`}>
+                <div className={`bubble ${images.length ? 'has-image' : ''} ${images.length && !caption ? 'image-only' : ''} ${jumbo ? 'jumbo' : ''}`}>
                   {first.forwarded && <span className="forwarded"><Forward size={13} /> Reenviado</span>}
                   {first.reply_to && (
                     <button type="button" className="quote" onClick={() => quoted && jumpTo(quoted.id)}>
@@ -447,7 +450,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
                       ))}
                     </div>
                   )}
-                  {caption && <span className="text">{caption}</span>}
+                  {caption && <span className="text">{jumbo ? caption.replace(/\s+/g, ' ').trim() : withBigEmoji(caption)}</span>}
                   <span className="meta">
                     {images.length > 1 && <span className="album-count">{images.length} fotos · </span>}
                     {timeOf(last.created_at)}

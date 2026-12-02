@@ -166,3 +166,13 @@
   .head-desc { order: 3; flex-basis: 100%; margin: 0; }
   .head-desc > span { font-size: .88rem; padding: 6px 12px; }
 }
+
+/* Emojis: solos (1 a 3) se ven 4 veces más grandes; dentro de un texto, al doble */
+.bubble .emo { font-size: 2em; line-height: 1; vertical-align: -0.22em; }
+.bubble.jumbo { background: transparent !important; box-shadow: none; padding: 0 2px; }
+.bubble.jumbo .text { font-size: 3.8rem; line-height: 1.15; letter-spacing: .04em; }
+.bubble.jumbo .meta {
+  width: fit-content; margin-left: auto; margin-top: 0; padding: 2px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text);
+}
+.msg.peer .bubble.jumbo .meta { margin-left: 0; }

@@ -25,7 +25,7 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Imágenes y galerías** en el chat (botón, o pegar con Ctrl+V): hasta 10 a la vez, cada una se puede **recortar** (original, cuadrada, 4:3, 3:4, 16:9) antes de enviar, con texto opcional; se muestran juntas como galería y se ven en grande pasando de una a otra. Se convierten a WebP en el navegador y se guardan en un bucket **privado** que solo ven las dos personas del chat.
 - **Reenviar** un mensaje (texto o imagen) a hasta 5 chats; llega marcado como "Reenviado".
 - **Responder citando** un mensaje (al tocar la cita, salta al original).
-- **Emojis** por categorías, sin librerías externas.
+- **Emojis** por categorías, sin librerías externas. Si mandas solo 1 a 3 emojis se ven 4 veces más grandes y sin burbuja; dentro de un texto, al doble.
 - **Envío instantáneo** con reintento si falla la red, sin duplicar mensajes.
 - **No leídos** por conversación y lista de chats ordenada por actividad.
 - **Perfil completo**: foto y **portada** con **editor de recorte** (arrastrar, acercar con rueda, barra o pellizco), convertidas a WebP en el navegador; al tocar la foto se vuelve a abrir el recorte con el original. Biografía, **pasatiempos** y **géneros musicales** para elegir de una lista (sin texto libre que se pueda usar para insultar).
@@ -56,7 +56,7 @@ Decisiones de seguridad:
 
 ## Pruebas
 
-- **17 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte y textos de "última vez".
+- **20 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte, textos de "última vez" y detección de emojis.
 - **55 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
 
 ## Ejecutar en local
