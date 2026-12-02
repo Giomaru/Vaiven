@@ -210,8 +210,8 @@ export default function ProfileDialog(props: { profile: Profile; onClose: () => 
           {nameOk === false && <span className="hint bad">{NOT_ALLOWED.name}</span>}
         </div>
         <div className="field">
-          <label htmlFor="pf-bio">Sobre ti</label>
-          <textarea id="pf-bio" maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Una frase para que te conozcan" />
+          <label htmlFor="pf-bio">Descripción</label>
+          <textarea id="pf-bio" maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Una frase corta que te describa (se ve arriba en tus chats)" />
           <span className={`hint ${bioOk === false ? 'bad' : ''}`}>{bioOk === false ? NOT_ALLOWED.bio : `${bio.length}/160`}</span>
         </div>
 

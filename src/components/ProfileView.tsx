@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { MessageCircle, UserPlus, X } from 'lucide-react';
 import { avatarUrl } from '../lib/supabase';
 import { memberSince } from '../lib/format';
 import { HOBBIES, MUSIC_GENRES, choicesFor } from '../lib/catalog';
@@ -14,10 +14,14 @@ interface Props {
   action?: { label: string; onClick: () => void };
   /** Vista previa del propio perfil. */
   self?: boolean;
+  /** Apodo que le pusiste (solo lo ves tú). */
+  nickname?: string;
+  /** Botón secundario, p. ej. "Añadir a contactos". */
+  secondary?: { label: string; onClick: () => void };
 }
 
 /** Perfil de una persona: portada, foto, estado, biografía, pasatiempos y música. */
-export default function ProfileView({ profile: p, onClose, action, self }: Props) {
+export default function ProfileView({ profile: p, onClose, action, self, nickname, secondary }: Props) {
   const peer = usePeerStatus(p.id, p.show_presence, p.last_seen_at);
   const { mine } = useMyAvailability();
   const status = self
@@ -44,6 +48,7 @@ export default function ProfileView({ profile: p, onClose, action, self }: Props
           <div className="pv-avatar"><Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size={104} status={status} /></div>
           <h2 id="pv-name">{p.display_name}</h2>
           <p className="pv-user">@{p.username}</p>
+          {nickname && <p className="pv-nick">Lo tienes como “{nickname}”</p>}
           {status && <p className={`pv-status ${status.state}`}><i aria-hidden="true" /> {status.label}</p>}
           {p.bio && <p className="pv-bio">{p.bio}</p>}
 
@@ -63,7 +68,10 @@ export default function ProfileView({ profile: p, onClose, action, self }: Props
             <p className="pv-empty">{self ? 'Agrega una biografía, pasatiempos y música para que te conozcan.' : 'Todavía no completó su perfil.'}</p>
           )}
           <p className="pv-since">{memberSince(p.created_at)}</p>
-          {action && <button type="button" className="btn btn-primary btn-block" onClick={action.onClick}><MessageCircle size={18} /> {action.label}</button>}
+          <div className="pv-actions">
+            {action && <button type="button" className="btn btn-primary" onClick={action.onClick}><MessageCircle size={18} /> {action.label}</button>}
+            {secondary && !self && <button type="button" className="btn btn-ghost" onClick={secondary.onClick}><UserPlus size={18} /> {secondary.label}</button>}
+          </div>
         </div>
       </article>
     </div>

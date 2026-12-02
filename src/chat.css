@@ -59,3 +59,89 @@
 .fwd-list .row:disabled { opacity: .5; }
 .pick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); color: #2b0b06; }
 .row.picked .pick { background: var(--coral); border-color: var(--coral); }
+
+/* =============================================================================
+   Contactos, solicitudes, bloqueos y notificaciones
+   ========================================================================== */
+.sidebar-head .bell { margin-left: auto; }
+.side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 14px 6px; padding: 4px; border-radius: 999px; background: var(--surface-2); }
+.side-tabs button { border: 0; background: transparent; border-radius: 999px; min-height: 34px; font-weight: 800; font-size: .86rem; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.side-tabs button[aria-selected='true'] { background: var(--surface); color: var(--text); box-shadow: 0 4px 12px -6px rgba(75, 18, 63, .4); }
+.tab-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--line); color: var(--text); font-size: .72rem; display: inline-grid; place-items: center; }
+.tab-count.hot { background: var(--coral); color: #2b0b06; }
+.list-note { margin: 4px 10px 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-size: .85rem; }
+
+.contact-row { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 0; }
+.contact-row .row-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: inherit; text-align: left; padding: 10px; border-radius: 14px; cursor: pointer; }
+.contact-row:hover { background: var(--surface-2); }
+
+/* Cabecera del chat: estado · descripción, y menú de opciones */
+.who-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(52vw, 560px); }
+.who-btn .who .who-desc { color: var(--muted); font-weight: 500; }
+.room-menu { margin-left: auto; position: relative; }
+.menu-pop button.danger, .btn.danger { color: var(--busy, #ef4444); }
+
+/* En lugar del cuadro de texto: solicitud o bloqueo */
+.composer-note { padding: 14px clamp(12px, 2vw, 20px) 16px; background: color-mix(in srgb, var(--surface) 94%, transparent); border-top: 1px solid var(--line); text-align: center; }
+.composer-note p { margin: 0 0 10px; color: var(--muted); }
+.composer-note p b { color: var(--text); }
+.request-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+/* Perfil: apodo y botones */
+.pv-nick { margin: 2px 0 0; color: var(--coral); font-weight: 700; font-size: .9rem; }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pv-actions .btn { flex: 1; min-width: 160px; }
+
+/* Diálogos simples */
+.dialog-mid { width: min(520px, 100%); }
+.confirm-text { color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+.confirm-text p { margin: 0; }
+.confirm-text b { color: var(--text); }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.btn-danger { background: #ef4444; color: #fff; }
+.btn-danger:hover { filter: brightness(1.05); }
+.simple-list { display: grid; gap: 2px; max-height: 50vh; overflow-y: auto; }
+.row.static { cursor: default; }
+.row.static:hover { background: transparent; }
+.empty-list svg { color: var(--muted); }
+
+/* Notificaciones y sonidos */
+.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.sound-grid .chip { justify-content: flex-start; }
+.volume-row { display: flex; align-items: center; gap: 10px; }
+.volume-row input { flex: 1; accent-color: var(--coral); }
+.switch-row b { display: inline-flex; align-items: center; gap: 6px; }
+
+/* =============================================================================
+   Galerías, imágenes por enviar y visor
+   ========================================================================== */
+.album { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: min(300px, 62vw); border-radius: 14px; overflow: hidden; }
+.album .chat-image { width: 100%; border-radius: 0; max-height: none; }
+.album-3 .chat-image:first-child { grid-column: 1 / -1; aspect-ratio: 2 / 1 !important; }
+.chat-image-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 8, 14, .55); color: #fff; font-size: 1.6rem; font-weight: 800; }
+.album-count { margin-right: 2px; }
+.anchor { position: absolute; }
+
+.drafts { margin-bottom: 8px; padding: 10px; border-radius: 16px; background: var(--surface-2); }
+.drafts-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 8px; }
+.drafts-head span { color: var(--muted); font-size: .82rem; }
+.drafts-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.draft { position: relative; flex: none; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; background: var(--surface); }
+.draft img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.draft .attachment-loading { width: 100%; height: 100%; border-radius: 0; }
+.draft.add { display: grid; place-items: center; border: 2px dashed var(--line); color: var(--muted); cursor: pointer; }
+.draft.add:hover { border-color: var(--coral); color: var(--coral); }
+.draft-btn { position: absolute; top: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(15, 8, 14, .7); color: #fff; cursor: pointer; }
+.draft-btn.edit { left: 4px; }
+.draft-btn.del { right: 4px; }
+.draft-btn:hover { background: var(--coral); color: #2b0b06; }
+
+.aspect-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.aspect-row .chip { min-height: 32px; font-size: .84rem; }
+
+.viewer-count { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); color: #fff; font-weight: 800; background: rgba(255, 255, 255, .12); padding: 4px 12px; border-radius: 999px; }
+.viewer-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; color: #fff; background: rgba(255, 255, 255, .12); }
+.viewer-nav:hover { color: #fff; background: rgba(255, 255, 255, .25); }
+.viewer-nav.prev { left: 14px; }
+.viewer-nav.next { right: 14px; }
+.viewer-wait { color: #fff; }

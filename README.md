@@ -15,10 +15,14 @@ Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
 - **Confirmación por correo** (plantillas en español con la marca) antes de poder entrar.
 - **Inicio de sesión con correo o con @usuario** (con o sin @). Una función Edge busca el correo en el servidor: el navegador nunca lo ve, la respuesta es igual exista o no el usuario y hay límite de intentos.
 - **Recuperación de contraseña** por correo.
-- **Buscar personas solo por @usuario exacto** (con o sin @): nadie aparece por escribir una parte del nombre. Antes de escribirle, ves su perfil.
+- **Buscador como WhatsApp**: filtra tus chats y contactos por apodo, nombre o @usuario; a personas nuevas solo se las encuentra con su **@usuario exacto** (nadie puede recorrer la lista de usuarios). Antes de escribirle, ves su perfil.
+- **Solicitudes de mensaje**: si alguien que no está en tus contactos te escribe por primera vez, llega a "Solicitudes" y decides si **Aceptar, Eliminar o Bloquear** (no sabe si lo viste hasta que aceptas).
+- **Contactos con apodo**: tu lista privada; el apodo solo lo ves tú y reemplaza su nombre en tus chats.
+- **Eliminar chat** (solo para ti) y **bloquear / desbloquear**: quien está bloqueado no puede escribirte, encontrarte ni ver tu estado.
+- **Notificaciones del navegador** y **sonido a elección** (campanita, gota, burbuja…) con volumen, y contador de no leídos en la pestaña.
 - **Mensajes en tiempo real**: llegan sin recargar la página.
 - **Visto en tiempo real** con un punto en cada mensaje: plomo = enviando, amarillo = enviado, verde = visto.
-- **Imágenes** en el chat (botón, o pegar con Ctrl+V): se reducen y convierten a WebP en el navegador, se guardan en un bucket **privado** que solo ven las dos personas del chat y se abren en grande al tocarlas.
+- **Imágenes y galerías** en el chat (botón, o pegar con Ctrl+V): hasta 10 a la vez, cada una se puede **recortar** (original, cuadrada, 4:3, 3:4, 16:9) antes de enviar, con texto opcional; se muestran juntas como galería y se ven en grande pasando de una a otra. Se convierten a WebP en el navegador y se guardan en un bucket **privado** que solo ven las dos personas del chat.
 - **Reenviar** un mensaje (texto o imagen) a hasta 5 chats; llega marcado como "Reenviado".
 - **Responder citando** un mensaje (al tocar la cita, salta al original).
 - **Emojis** por categorías, sin librerías externas.
@@ -53,7 +57,7 @@ Decisiones de seguridad:
 ## Pruebas
 
 - **17 pruebas de lógica** (`npm test`): edad y límite del calendario (incluido el 29 de febrero), @usuario, contraseña, mensajes de error, cálculos del recorte y textos de "última vez".
-- **46 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, originales privados y permisos de fotos.
+- **55 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas que confirman su correo en una bandeja local (Mailpit): registro y edad mínima, inicio de sesión con @usuario, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real**, búsqueda exacta, pasatiempos y géneros, **filtro de malas palabras**, **en línea / última vez**, **vistos en tiempo real**, **imágenes privadas del chat**, reenvíos, galerías, **solicitudes, eliminar chat, bloqueos y contactos con apodo**, originales privados y permisos de fotos.
 
 ## Ejecutar en local
 

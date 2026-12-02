@@ -523,3 +523,118 @@ describe('inicio de sesión con @usuario', () => {
     expect(error).not.toBeNull();
   });
 });
+
+describe('solicitudes, eliminar chat, bloqueos y contactos', () => {
+  let dani: { db: SupabaseClient; id: string };
+  let eli: { db: SupabaseClient; id: string };
+  let fede: { db: SupabaseClient; id: string };
+  let chat: string;
+  type Row = { id: string; accepted: boolean; blocked_me: boolean; blocked_by_me: boolean; peer_show_presence: boolean;
+    last_message_preview: string | null; unread: number; cleared_before: number; peer_nickname: string; is_contact: boolean };
+  const listOf = async (who: { db: SupabaseClient }) => ((await who.db.rpc('list_conversations')).data ?? []) as Row[];
+  const send = (who: { db: SupabaseClient }, room: string, body: string) =>
+    who.db.rpc('send_message', { p_conversation: room, p_body: body, p_nonce: randomUUID() });
+
+  beforeAll(async () => {
+    dani = await signUp(`dani_${run}`);
+    eli = await signUp(`eli_${run}`);
+    fede = await signUp(`fede_${run}`);
+  }, 60_000);
+
+  it('el primer mensaje de alguien llega como solicitud', async () => {
+    chat = (await dani.db.rpc('open_conversation', { p_peer: eli.id })).data as string;
+    // Sin mensajes, a Eli todavía no le aparece nada.
+    expect((await listOf(eli)).find((c) => c.id === chat)).toBeUndefined();
+    expect((await send(dani, chat, 'Hola Eli 👋')).error).toBeNull();
+    expect((await listOf(eli)).find((c) => c.id === chat)?.accepted).toBe(false);
+    expect((await listOf(dani)).find((c) => c.id === chat)?.accepted).toBe(true);
+  });
+
+  it('al aceptar pasa a los chats', async () => {
+    expect((await eli.db.rpc('accept_conversation', { p_conversation: chat })).error).toBeNull();
+    expect((await listOf(eli)).find((c) => c.id === chat)?.accepted).toBe(true);
+  });
+
+  it('eliminar el chat lo oculta solo para mí; si me escriben, vuelve solo con lo nuevo', async () => {
+    await send(eli, chat, 'Hola Dani');
+    expect((await eli.db.rpc('delete_conversation', { p_conversation: chat })).error).toBeNull();
+    expect((await listOf(eli)).find((c) => c.id === chat)).toBeUndefined();
+    expect((await listOf(dani)).find((c) => c.id === chat)).toBeDefined();
+    await send(dani, chat, '¿Sigues ahí?');
+    const back = (await listOf(eli)).find((c) => c.id === chat)!;
+    expect(back.last_message_preview).toBe('¿Sigues ahí?');
+    expect(back.unread).toBe(1);
+    expect(back.cleared_before).toBeGreaterThan(0);
+  });
+
+  it('si me bloquean no puedo escribir, buscar ni ver su estado', async () => {
+    expect((await eli.db.rpc('block_user', { p_user: dani.id })).error).toBeNull();
+    const blocked = await send(dani, chat, 'hola?');
+    expect(blocked.error?.message).toContain('BLOCKED');
+    expect((await dani.db.rpc('search_profiles', { p_query: `eli_${run}` })).data ?? []).toHaveLength(0);
+    expect((await dani.db.rpc('open_conversation', { p_peer: eli.id })).error).not.toBeNull();
+    const row = (await listOf(dani)).find((c) => c.id === chat)!;
+    expect(row.blocked_me).toBe(true);
+    expect(row.peer_show_presence).toBe(false);
+    expect((await listOf(eli)).find((c) => c.id === chat)?.blocked_by_me).toBe(true);
+    // Quien bloquea tampoco puede escribir hasta desbloquear.
+    expect((await send(eli, chat, 'chau')).error?.message).toContain('BLOCKED');
+    const mine = await eli.db.rpc('list_blocked');
+    expect(mine.data.map((b: { id: string }) => b.id)).toEqual([dani.id]);
+    // Nadie más ve los bloqueos de Eli.
+    expect((await dani.db.from('blocks').select('*')).data ?? []).toHaveLength(0);
+  });
+
+  it('al desbloquear se puede volver a escribir', async () => {
+    expect((await eli.db.rpc('unblock_user', { p_user: dani.id })).error).toBeNull();
+    expect((await send(dani, chat, 'Gracias por desbloquearme')).error).toBeNull();
+  });
+
+  it('un contacto con apodo: sus mensajes llegan directo a mis chats', async () => {
+    expect((await fede.db.rpc('save_contact', { p_user: dani.id, p_nickname: '  Dani del cole  ' })).error).toBeNull();
+    const room = (await dani.db.rpc('open_conversation', { p_peer: fede.id })).data as string;
+    await send(dani, room, '¿Fede?');
+    const row = (await listOf(fede)).find((c) => c.id === room)!;
+    expect(row.accepted).toBe(true);
+    expect(row.is_contact).toBe(true);
+    expect(row.peer_nickname).toBe('Dani del cole');
+    const contacts = await fede.db.rpc('list_contacts');
+    expect(contacts.data[0]).toMatchObject({ id: dani.id, nickname: 'Dani del cole' });
+    // El apodo es privado: Dani no ve la lista de Fede.
+    expect((await dani.db.from('contacts').select('*')).data ?? []).toHaveLength(0);
+    expect((await fede.db.rpc('remove_contact', { p_user: dani.id })).error).toBeNull();
+    expect((await fede.db.rpc('list_contacts')).data).toHaveLength(0);
+  });
+
+  it('añadir como contacto acepta una solicitud pendiente', async () => {
+    const room = (await fede.db.rpc('open_conversation', { p_peer: eli.id })).data as string;
+    await send(fede, room, 'Hola Eli, soy Fede');
+    expect((await listOf(eli)).find((c) => c.id === room)?.accepted).toBe(false);
+    await eli.db.rpc('save_contact', { p_user: fede.id, p_nickname: '' });
+    expect((await listOf(eli)).find((c) => c.id === room)?.accepted).toBe(true);
+  });
+});
+
+describe('galerías de imágenes', () => {
+  it('varias imágenes enviadas juntas comparten la galería', async () => {
+    const album = randomUUID();
+    const ids: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const path = `${room}/${ana.id}/${randomUUID()}.webp`;
+      await ana.db.storage.from('chat').upload(path, new Blob([Uint8Array.from([82, 73, 70, 70])], { type: 'image/webp' }), { contentType: 'image/webp' });
+      const r = await ana.db.rpc('send_message', {
+        p_conversation: room, p_body: i === 2 ? 'Fotos del paseo 🏞️' : '', p_nonce: randomUUID(),
+        p_image_path: path, p_image_width: 100, p_image_height: 100, p_album: album,
+      });
+      expect(r.error).toBeNull();
+      ids.push(r.data.id);
+    }
+    const { data } = await beto.db.from('messages').select('id, album_id').eq('album_id', album).order('id');
+    expect(data?.map((m) => m.id)).toEqual(ids);
+  });
+
+  it('una galería sin imagen no se acepta', async () => {
+    const r = await ana.db.rpc('send_message', { p_conversation: room, p_body: 'solo texto', p_nonce: randomUUID(), p_album: randomUUID() });
+    expect(r.error).not.toBeNull();
+  });
+});

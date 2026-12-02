@@ -72,3 +72,15 @@ export async function shrinkOriginal(img: HTMLImageElement, maxSide = 2000): Pro
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return toBlob(canvas, 0.9);
 }
+
+/** Recorte para el chat: conserva la proporción elegida y limita el lado mayor (WebP). */
+export async function renderChatCrop(img: HTMLImageElement, c: CropState, aspect: number, maxSide = 1600) {
+  const fw = 1000;
+  const fh = fw / aspect;
+  const r = sourceRect(c, img.naturalWidth, img.naturalHeight, fw, fh);
+  const k = Math.min(1, maxSide / Math.max(r.sw, r.sh));
+  const width = Math.max(1, Math.round(r.sw * k));
+  const height = Math.max(1, Math.round(r.sh * k));
+  const blob = await renderCrop(img, c, width, height);
+  return { blob, width, height, url: URL.createObjectURL(blob) };
+}

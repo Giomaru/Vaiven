@@ -10,10 +10,10 @@ const MAX_TARGETS = 5;
 
 /** Elegir a qué chats reenviar un mensaje (hasta 5). Las imágenes se copian al otro chat. */
 export default function ForwardDialog(props: {
-  me: string; message: UiMessage; conversations: ConversationItem[];
+  me: string; messages: UiMessage[]; conversations: ConversationItem[];
   onClose: () => void; onDone: (count: number) => void; onError: (text: string) => void;
 }) {
-  const { me, message, onClose } = props;
+  const { me, messages, onClose } = props;
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('');
@@ -36,13 +36,17 @@ export default function ForwardDialog(props: {
     let sent = 0;
     for (const room of chosen) {
       try {
-        const image = message.image_path ? await copyChatImage(message.image_path, room, me) : null;
-        const { error } = await supabase!.rpc('send_message', {
-          p_conversation: room, p_body: message.body, p_nonce: crypto.randomUUID(),
-          p_image_path: image, p_image_width: image ? message.image_width : null, p_image_height: image ? message.image_height : null,
-          p_forwarded: true,
-        });
-        if (error) throw error;
+        // Una galería se reenvía como galería: todas sus imágenes juntas.
+        const album = messages.length > 1 ? crypto.randomUUID() : null;
+        for (const message of messages) {
+          const image = message.image_path ? await copyChatImage(message.image_path, room, me) : null;
+          const { error } = await supabase!.rpc('send_message', {
+            p_conversation: room, p_body: message.body, p_nonce: crypto.randomUUID(),
+            p_image_path: image, p_image_width: image ? message.image_width : null, p_image_height: image ? message.image_height : null,
+            p_forwarded: true, p_album: image ? album : null,
+          });
+          if (error) throw error;
+        }
         sent++;
       } catch (e) {
         props.onError(friendlyError(e as { message: string }));
@@ -52,12 +56,14 @@ export default function ForwardDialog(props: {
     if (sent) props.onDone(sent);
   }
 
-  const preview = message.body || '📷 Foto';
+  const photos = messages.filter((m) => m.image_path).length;
+  const caption = messages.map((m) => m.body).filter(Boolean).join(' ');
+  const preview = [photos > 1 ? `📷 ${photos} fotos` : photos === 1 ? '📷' : '', caption || (photos ? '' : '')].filter(Boolean).join(' ') || '📷 Foto';
   return (
     <div className="dialog-back" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="dialog forward" role="dialog" aria-modal="true" aria-labelledby="fwd-title">
         <h2 id="fwd-title">Reenviar mensaje <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}><X /></button></h2>
-        <p className="fwd-preview">{message.image_path && '📷 '}{preview}</p>
+        <p className="fwd-preview">{preview}</p>
         <input className="fwd-filter" placeholder="Buscar en tus chats" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <div className="fwd-list">
           {list.length === 0 && <p className="empty-list">No hay chats con ese nombre.</p>}

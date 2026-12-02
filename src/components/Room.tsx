@@ -1,18 +1,25 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { ArrowLeft, CornerUpLeft, Forward, ImagePlus, SendHorizontal, Smile, X } from 'lucide-react';
+import {
+  ArrowLeft, Ban, Check, CornerUpLeft, Crop, EllipsisVertical, Forward, ImagePlus, Plus, SendHorizontal, ShieldOff,
+  Smile, Trash2, UserPlus, UserRound, X,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { friendlyError } from '../lib/errors';
 import { dayKey, dayLabel, timeOf } from '../lib/format';
-import { MAX_CHAT_INPUT, prepareImage, uploadChatImage, type PreparedImage } from '../lib/chatImages';
-import type { ConversationItem, Message, UiMessage } from '../lib/types';
+import { MAX_CHAT_INPUT, uploadChatImage } from '../lib/chatImages';
+import { CENTERED, loadImage, renderChatCrop, type CropState } from '../lib/crop';
+import { peerName, type ConversationItem, type Message, type UiMessage } from '../lib/types';
 import PeerAvatar from './PeerAvatar';
 import { usePeerStatus } from '../lib/presence';
 import EmojiPicker from './EmojiPicker';
-import ChatImage, { ImageViewer } from './ChatImage';
+import ChatImage, { ImageViewer, type ViewerItem } from './ChatImage';
 import ForwardDialog from './ForwardDialog';
+import ImageCropper, { type AspectChoice } from './ImageCropper';
+import { ConfirmDialog } from './Dialogs';
 
 const PAGE = 50;
 const MAX = 2000;
+const MAX_IMAGES = 10;
 
 interface Props {
   me: string;
@@ -22,13 +29,41 @@ interface Props {
   onError: (text: string) => void;
   onNotice: (text: string) => void;
   onShowProfile: () => void;
+  /** Algo cambió (aceptar, bloquear…): hay que recargar la lista. */
+  onChanged: () => void;
+  /** El chat se eliminó: hay que cerrarlo. */
+  onClosed: () => void;
+  onEditContact: () => void;
 }
 
 /** Punto del mensaje: plomo = enviando, amarillo = enviado, verde = visto. */
 type Tick = 'sending' | 'sent' | 'seen';
 const TICK_LABEL: Record<Tick, string> = { sending: 'Enviando', sent: 'Enviado', seen: 'Visto' };
 
-export default function Room({ me, conversation, conversations, onBack, onError, onNotice, onShowProfile }: Props) {
+/** Imagen elegida para enviar: se guarda el original para poder volver a recortarla. */
+interface Draft {
+  key: string;
+  img: HTMLImageElement;
+  sourceUrl: string;
+  crop: CropState;
+  aspect: number;
+  blob: Blob;
+  url: string;
+  width: number;
+  height: number;
+}
+
+function aspectChoicesFor(img: HTMLImageElement): AspectChoice[] {
+  return [
+    { label: 'Original', value: img.naturalWidth / img.naturalHeight },
+    { label: 'Cuadrada', value: 1 },
+    { label: '4:3', value: 4 / 3 },
+    { label: '3:4', value: 3 / 4 },
+    { label: '16:9', value: 16 / 9 },
+  ];
+}
+
+export default function Room({ me, conversation, conversations, onBack, onError, onNotice, onShowProfile, onChanged, onClosed, onEditContact }: Props) {
   const status = usePeerStatus(conversation.peer_id, conversation.peer_show_presence, conversation.peer_last_seen_at);
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -38,10 +73,17 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   const [emojis, setEmojis] = useState(false);
   const [flash, setFlash] = useState<number | null>(null);
   const [peerRead, setPeerRead] = useState(0);
-  const [attachment, setAttachment] = useState<PreparedImage | null>(null);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [preparing, setPreparing] = useState(false);
-  const [viewing, setViewing] = useState<string | null>(null);
-  const [forwarding, setForwarding] = useState<UiMessage | null>(null);
+  const [editingDraft, setEditingDraft] = useState<Draft | null>(null);
+  const [viewing, setViewing] = useState<{ items: ViewerItem[]; start: number } | null>(null);
+  const [forwarding, setForwarding] = useState<UiMessage[] | null>(null);
+  const [roomMenu, setRoomMenu] = useState(false);
+  const [confirm, setConfirm] = useState<'delete' | 'block' | null>(null);
+  const accepted = conversation.accepted;
+  const cleared = conversation.cleared_before ?? 0;
+  const name = peerName(conversation);
+  const canWrite = accepted && !conversation.blocked_by_me && !conversation.blocked_me;
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,10 +94,10 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   const markRead = useCallback((list: UiMessage[]) => {
     const last = [...list].reverse().find((m) => m.status === 'sent');
     // Las consultas de Supabase son perezosas: sin .then() la petición nunca se envía.
-    if (last && document.visibilityState === 'visible') {
+    if (last && accepted && document.visibilityState === 'visible') {
       supabase!.rpc('mark_read', { p_conversation: room, p_last_id: last.id }).then(() => undefined);
     }
-  }, [room]);
+  }, [room, accepted]);
 
   // Al volver a la pestaña, marca como leído lo que llegó mientras no se veía.
   const latest = useRef<UiMessage[]>([]);
@@ -71,7 +113,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
     let cancelled = false;
     (async () => {
       const [{ data, error }, reads] = await Promise.all([
-        supabase!.from('messages').select('*').eq('conversation_id', room).order('id', { ascending: false }).limit(PAGE),
+        supabase!.from('messages').select('*').eq('conversation_id', room).gt('id', cleared).order('id', { ascending: false }).limit(PAGE),
         supabase!.from('conversation_reads').select('last_read_id').eq('conversation_id', room).eq('user_id', peer).maybeSingle(),
       ]);
       if (cancelled) return;
@@ -85,7 +127,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
       inputRef.current?.focus();
     })();
     return () => { cancelled = true; };
-  }, [room, peer, onError, markRead]);
+  }, [room, peer, cleared, onError, markRead]);
 
   // Tiempo real: mensajes nuevos y "visto" de la otra persona llegan solos.
   useEffect(() => {
@@ -119,7 +161,10 @@ export default function Room({ me, conversation, conversations, onBack, onError,
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
-  useEffect(() => () => { if (attachment) URL.revokeObjectURL(attachment.url); }, [attachment]);
+  // Libera las vistas previas al salir del chat.
+  const draftsRef = useRef<Draft[]>([]);
+  draftsRef.current = drafts;
+  useEffect(() => () => { draftsRef.current.forEach((d) => URL.revokeObjectURL(d.sourceUrl)); }, []);
 
   async function loadOlder() {
     const first = messages.find((m) => m.status === 'sent');
@@ -127,7 +172,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
     const el = listRef.current;
     const before = el ? el.scrollHeight : 0;
     const { data, error } = await supabase!
-      .from('messages').select('*').eq('conversation_id', room).lt('id', first.id).order('id', { ascending: false }).limit(PAGE);
+      .from('messages').select('*').eq('conversation_id', room).gt('id', cleared).lt('id', first.id).order('id', { ascending: false }).limit(PAGE);
     if (error) return onError(friendlyError(error));
     const older = ((data ?? []) as Message[]).reverse().map((m) => ({ ...m, status: 'sent' as const }));
     stickToBottom.current = false;
@@ -147,6 +192,7 @@ export default function Room({ me, conversation, conversations, onBack, onError,
       const { data, error } = await supabase!.rpc('send_message', {
         p_conversation: room, p_body: pending.body, p_nonce: pending.client_nonce, p_reply_to: pending.reply_to,
         p_image_path: imagePath, p_image_width: pending.image_width, p_image_height: pending.image_height,
+        p_album: pending.album_id,
       });
       if (error) throw error;
       setMessages((list) => list.map((m) =>
@@ -157,50 +203,91 @@ export default function Room({ me, conversation, conversations, onBack, onError,
     }
   }
 
-  function send() {
-    const body = text.trim();
-    if ((!body && !attachment) || body.length > MAX) return;
-    // Aparece al instante; el servidor confirma después. El nonce evita duplicados al reintentar.
-    const pending: UiMessage = {
-      id: -Date.now(), conversation_id: room, sender_id: me, body, reply_to: replyTo?.id ?? null,
+  function makePending(body: string, extra: Partial<UiMessage> = {}): UiMessage {
+    return {
+      id: -Date.now() - Math.random(), conversation_id: room, sender_id: me, body, reply_to: replyTo?.id ?? null,
       client_nonce: crypto.randomUUID(), created_at: new Date().toISOString(), status: 'sending',
-      image_path: null, image_width: attachment?.width ?? null, image_height: attachment?.height ?? null, forwarded: false,
-      localUrl: attachment?.url, file: attachment?.blob,
+      image_path: null, image_width: null, image_height: null, forwarded: false, album_id: null, ...extra,
     };
+  }
+
+  async function send() {
+    const body = text.trim();
+    if ((!body && !drafts.length) || body.length > MAX || preparing) return;
+    // Aparecen al instante; el servidor confirma después. El nonce evita duplicados al reintentar.
+    // Varias imágenes forman una galería; el texto va con la última.
+    const album = drafts.length > 1 ? crypto.randomUUID() : null;
+    const pendings = drafts.length
+      ? drafts.map((d, i) => makePending(i === drafts.length - 1 ? body : '', {
+          image_width: d.width, image_height: d.height, localUrl: d.url, file: d.blob, album_id: album,
+          reply_to: i === 0 ? replyTo?.id ?? null : null,
+        }))
+      : [makePending(body)];
     stickToBottom.current = true;
-    setMessages((list) => [...list, pending]);
+    setMessages((list) => [...list, ...pendings]);
+    drafts.forEach((d) => URL.revokeObjectURL(d.sourceUrl));
     setText('');
-    setAttachment(null);
+    setDrafts([]);
     if (inputRef.current) { inputRef.current.style.height = '46px'; inputRef.current.style.overflowY = 'hidden'; }
     setReplyTo(null);
     setEmojis(false);
-    deliver(pending);
+    inputRef.current?.focus();
+    for (const p of pendings) await deliver(p); // en orden, para que la galería quede igual
+  }
+
+  function retry(list: UiMessage[]) {
+    const failed = list.filter((m) => m.status === 'failed');
+    setMessages((all) => all.map((x) => (failed.some((f) => f.client_nonce === x.client_nonce) ? { ...x, status: 'sending' } : x)));
+    (async () => { for (const m of failed) await deliver(m); })();
+  }
+
+  async function attach(files: File[]) {
+    const room_left = MAX_IMAGES - drafts.length;
+    if (room_left <= 0) return onError(`Puedes enviar hasta ${MAX_IMAGES} imágenes a la vez.`);
+    const chosen = files.filter((f) => f.type.startsWith('image/'));
+    if (!chosen.length) return onError('Solo se pueden enviar imágenes (JPG, PNG o WebP).');
+    if (chosen.some((f) => f.size > MAX_CHAT_INPUT)) onError('Alguna imagen pesa más de 15 MB y no se agregó.');
+    if (chosen.length > room_left) onError(`Solo se agregaron ${room_left}: el máximo es ${MAX_IMAGES} por envío.`);
+    setPreparing(true);
+    const added: Draft[] = [];
+    for (const file of chosen.filter((f) => f.size <= MAX_CHAT_INPUT).slice(0, room_left)) {
+      const sourceUrl = URL.createObjectURL(file);
+      try {
+        const img = await loadImage(sourceUrl);
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const out = await renderChatCrop(img, CENTERED, aspect);
+        added.push({ key: crypto.randomUUID(), img, sourceUrl, crop: CENTERED, aspect, ...out });
+      } catch {
+        URL.revokeObjectURL(sourceUrl);
+        onError('No pudimos leer una de las imágenes. Prueba con JPG, PNG o WebP.');
+      }
+    }
+    setDrafts((list) => [...list, ...added]);
+    setPreparing(false);
     inputRef.current?.focus();
   }
 
-  function retry(m: UiMessage) {
-    setMessages((list) => list.map((x) => (x.client_nonce === m.client_nonce ? { ...x, status: 'sending' } : x)));
-    deliver(m);
+  async function applyEdit(crop: CropState, aspect: number) {
+    if (!editingDraft) return;
+    const out = await renderChatCrop(editingDraft.img, crop, aspect);
+    setDrafts((list) => list.map((d) => {
+      if (d.key !== editingDraft.key) return d;
+      URL.revokeObjectURL(d.url);
+      return { ...d, crop, aspect, ...out };
+    }));
+    setEditingDraft(null);
   }
 
-  async function attach(file: File | null | undefined) {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) return onError('Solo se pueden enviar imágenes (JPG, PNG o WebP).');
-    if (file.size > MAX_CHAT_INPUT) return onError('La imagen es muy pesada: elige una de menos de 15 MB.');
-    setPreparing(true);
-    try {
-      const prepared = await prepareImage(file);
-      setAttachment((old) => { if (old) URL.revokeObjectURL(old.url); return prepared; });
-      inputRef.current?.focus();
-    } catch {
-      onError('No pudimos leer esa imagen. Prueba con una JPG, PNG o WebP.');
-    }
-    setPreparing(false);
+  function removeDraft(key: string) {
+    setDrafts((list) => list.filter((d) => {
+      if (d.key === key) { URL.revokeObjectURL(d.url); URL.revokeObjectURL(d.sourceUrl); }
+      return d.key !== key;
+    }));
   }
 
   function onPaste(e: ClipboardEvent<HTMLTextAreaElement>) {
-    const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
-    if (file) { e.preventDefault(); attach(file); }
+    const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
+    if (files.length) { e.preventDefault(); attach(files); }
   }
 
   // Crece con el texto hasta 140 px; después aparece la barra de desplazamiento.
@@ -235,31 +322,73 @@ export default function Room({ me, conversation, conversations, onBack, onError,
   }
 
   const byId = new Map(messages.map((m) => [m.id, m]));
-  const authorName = (m: UiMessage) => (m.sender_id === me ? 'Tú' : conversation.peer_display_name);
-  const tickOf = (m: UiMessage): Tick => (m.status === 'sending' ? 'sending' : m.id <= peerRead ? 'seen' : 'sent');
+  const authorName = (m: UiMessage) => (m.sender_id === me ? 'Tú' : name);
+
+  async function act(rpc: string, args: Record<string, string>, done: string, close = false) {
+    const { error } = await supabase!.rpc(rpc, args);
+    setConfirm(null);
+    setRoomMenu(false);
+    if (error) return onError(friendlyError(error));
+    onNotice(done);
+    if (close) onClosed(); else onChanged();
+  }
+  const accept = () => act('accept_conversation', { p_conversation: room }, 'Solicitud aceptada');
+  const deleteChat = () => act('delete_conversation', { p_conversation: room }, accepted ? 'Chat eliminado' : 'Solicitud eliminada', true);
+  const block = () => act('block_user', { p_user: peer }, `Bloqueaste a ${name}`);
+  const unblock = () => act('unblock_user', { p_user: peer }, `Desbloqueaste a ${name}`);
   const summary = (m: UiMessage) => m.body || (m.image_path || m.localUrl ? '📷 Foto' : '');
 
-  const actions = (m: UiMessage) => m.status === 'sent' && (
+  // Agrupa imágenes consecutivas de la misma galería en una sola burbuja.
+  const groups: UiMessage[][] = [];
+  for (const m of messages) {
+    const last = groups[groups.length - 1];
+    if (m.album_id && last && last[0].album_id === m.album_id && last[0].sender_id === m.sender_id) last.push(m);
+    else groups.push([m]);
+  }
+
+  const tickOf = (group: UiMessage[]): Tick =>
+    group.some((m) => m.status === 'sending') ? 'sending' : group.every((m) => m.id <= peerRead) ? 'seen' : 'sent';
+
+  const actions = (group: UiMessage[]) => group.every((m) => m.status === 'sent') && (
     <span className="msg-actions">
-      <button className="icon-btn" aria-label="Responder" title="Responder" onClick={() => { setReplyTo(m); inputRef.current?.focus(); }}><CornerUpLeft size={16} /></button>
-      <button className="icon-btn" aria-label="Reenviar" title="Reenviar" onClick={() => setForwarding(m)}><Forward size={16} /></button>
+      <button className="icon-btn" aria-label="Responder" title="Responder" onClick={() => { setReplyTo(group[group.length - 1]); inputRef.current?.focus(); }}><CornerUpLeft size={16} /></button>
+      <button className="icon-btn" aria-label="Reenviar" title="Reenviar" onClick={() => setForwarding(group)}><Forward size={16} /></button>
     </span>
   );
 
   return (
-    <section className="room" aria-label={`Chat con ${conversation.peer_display_name}`}>
+    <section className="room" aria-label={`Chat con ${name}`}>
       <header className="room-head">
         <button className="icon-btn back-btn" onClick={onBack} aria-label="Volver a los chats"><ArrowLeft /></button>
-        <button type="button" className="who-btn" onClick={onShowProfile} aria-label={`Ver el perfil de ${conversation.peer_display_name}`}>
+        <button type="button" className="who-btn" onClick={onShowProfile} aria-label={`Ver el perfil de ${name}`}>
           <PeerAvatar
             id={conversation.peer_id} name={conversation.peer_display_name} path={conversation.peer_avatar_path} size={42}
             showPresence={conversation.peer_show_presence} lastSeenAt={conversation.peer_last_seen_at}
           />
           <span className="who">
-            <b>{conversation.peer_display_name}</b>
-            <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
+            <b>{name}</b>
+            <span className="who-line">
+              <span className={status ? `st-${status.state}` : ''}>{status ? status.label : `@${conversation.peer_username}`}</span>
+              {conversation.peer_bio && <span className="who-desc"> · {conversation.peer_bio}</span>}
+            </span>
           </span>
         </button>
+        <div className="menu room-menu">
+          <button className="icon-btn" aria-label="Opciones del chat" aria-expanded={roomMenu} onClick={() => setRoomMenu((v) => !v)}><EllipsisVertical /></button>
+          {roomMenu && (
+            <div className="menu-pop" role="menu" onMouseLeave={() => setRoomMenu(false)}>
+              <button role="menuitem" onClick={() => { setRoomMenu(false); onShowProfile(); }}><UserRound size={18} /> Ver perfil</button>
+              <button role="menuitem" onClick={() => { setRoomMenu(false); onEditContact(); }}>
+                <UserPlus size={18} /> {conversation.is_contact ? 'Editar apodo' : 'Añadir a contactos'}
+              </button>
+              <hr />
+              <button role="menuitem" onClick={() => setConfirm('delete')}><Trash2 size={18} /> {accepted ? 'Eliminar chat' : 'Eliminar solicitud'}</button>
+              {conversation.blocked_by_me
+                ? <button role="menuitem" onClick={unblock}><ShieldOff size={18} /> Desbloquear</button>
+                : <button role="menuitem" className="danger" onClick={() => setConfirm('block')}><Ban size={18} /> Bloquear</button>}
+            </div>
+          )}
+        </div>
       </header>
 
       <div
@@ -268,83 +397,158 @@ export default function Room({ me, conversation, conversations, onBack, onError,
       >
         {hasMore && <button className="btn btn-ghost" style={{ alignSelf: 'center', minHeight: 36 }} onClick={loadOlder}>Ver mensajes anteriores</button>}
         {!loading && messages.length === 0 && (
-          <p className="day-sep">Saluda a {conversation.peer_display_name.split(' ')[0]} 👋</p>
+          <p className="day-sep">{cleared ? 'Aún no hay mensajes nuevos' : `Saluda a ${name.split(' ')[0]} 👋`}</p>
         )}
-        {messages.map((m, i) => {
-          const mine = m.sender_id === me;
-          const quoted = m.reply_to ? byId.get(m.reply_to) : undefined;
-          const newDay = i === 0 || dayKey(messages[i - 1].created_at) !== dayKey(m.created_at);
-          const hasImage = Boolean(m.image_path || m.localUrl);
-          const tick = mine ? tickOf(m) : null;
+        {groups.map((group, gi) => {
+          const first = group[0];
+          const last = group[group.length - 1];
+          const mine = first.sender_id === me;
+          const quoted = first.reply_to ? byId.get(first.reply_to) : undefined;
+          const prev = groups[gi - 1]?.[0];
+          const newDay = !prev || dayKey(prev.created_at) !== dayKey(first.created_at);
+          const images = group.filter((m) => m.image_path || m.localUrl);
+          const caption = group.map((m) => m.body).filter(Boolean).join('\n');
+          const tick = mine ? tickOf(group) : null;
+          const failed = group.some((m) => m.status === 'failed');
+          const items: ViewerItem[] = images.map((m) => ({ path: m.image_path, localUrl: m.localUrl }));
+          const shown = images.length > 4 ? images.slice(0, 4) : images;
           return (
-            <Fragment key={m.client_nonce + m.sender_id}>
-              {newDay && <div className="day-sep">{dayLabel(m.created_at)}</div>}
-              <div id={m.id > 0 ? `msg-${m.id}` : undefined} className={`msg ${mine ? 'me' : 'peer'} ${m.status === 'failed' ? 'failed' : ''} ${flash === m.id ? 'flash' : ''}`}>
-                {mine && actions(m)}
-                <div className={`bubble ${hasImage ? 'has-image' : ''} ${hasImage && !m.body ? 'image-only' : ''}`}>
-                  {m.forwarded && <span className="forwarded"><Forward size={13} /> Reenviado</span>}
-                  {m.reply_to && (
+            <Fragment key={first.client_nonce + first.sender_id}>
+              {newDay && <div className="day-sep">{dayLabel(first.created_at)}</div>}
+              <div id={last.id > 0 ? `msg-${last.id}` : undefined} className={`msg ${mine ? 'me' : 'peer'} ${failed ? 'failed' : ''} ${flash !== null && group.some((m) => m.id === flash) ? 'flash' : ''}`}>
+                {group.slice(0, -1).map((m) => m.id > 0 && <span key={m.id} id={`msg-${m.id}`} className="anchor" />)}
+                {mine && actions(group)}
+                <div className={`bubble ${images.length ? 'has-image' : ''} ${images.length && !caption ? 'image-only' : ''}`}>
+                  {first.forwarded && <span className="forwarded"><Forward size={13} /> Reenviado</span>}
+                  {first.reply_to && (
                     <button type="button" className="quote" onClick={() => quoted && jumpTo(quoted.id)}>
                       <b>{quoted ? authorName(quoted) : 'Mensaje'}</b>
                       <span>{quoted ? summary(quoted) : 'Mensaje anterior'}</span>
                     </button>
                   )}
-                  {hasImage && (
+                  {images.length === 1 && (
                     <ChatImage
-                      path={m.image_path} localUrl={m.localUrl} width={m.image_width} height={m.image_height}
-                      onOpen={(url) => setViewing(url)}
+                      path={images[0].image_path} localUrl={images[0].localUrl} width={images[0].image_width} height={images[0].image_height}
+                      onOpen={() => setViewing({ items, start: 0 })}
                     />
                   )}
-                  {m.body && <span className="text">{m.body}</span>}
+                  {images.length > 1 && (
+                    <div className={`album album-${Math.min(images.length, 4)}`}>
+                      {shown.map((m, i) => (
+                        <ChatImage
+                          key={m.client_nonce} square path={m.image_path} localUrl={m.localUrl} width={m.image_width} height={m.image_height}
+                          more={i === 3 && images.length > 4 ? images.length - 4 : undefined}
+                          onOpen={() => setViewing({ items, start: i })}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {caption && <span className="text">{caption}</span>}
                   <span className="meta">
-                    {timeOf(m.created_at)}
-                    {tick && m.status !== 'failed' && <i className={`tick ${tick}`} title={TICK_LABEL[tick]} aria-label={TICK_LABEL[tick]} />}
+                    {images.length > 1 && <span className="album-count">{images.length} fotos · </span>}
+                    {timeOf(last.created_at)}
+                    {tick && !failed && <i className={`tick ${tick}`} title={TICK_LABEL[tick]} aria-label={TICK_LABEL[tick]} />}
                   </span>
-                  {m.status === 'failed' && <button className="retry" onClick={() => retry(m)}>No se envió · Reintentar</button>}
+                  {failed && <button className="retry" onClick={() => retry(group)}>No se envió · Reintentar</button>}
                 </div>
-                {!mine && actions(m)}
+                {!mine && actions(group)}
               </div>
             </Fragment>
           );
         })}
       </div>
 
-      <div className="composer">
-        {replyTo && (
-          <div className="replying">
-            <CornerUpLeft size={16} />
-            <div><b>Respondiendo a {authorName(replyTo)}</b><span>{summary(replyTo)}</span></div>
-            <button className="icon-btn" aria-label="Cancelar respuesta" onClick={() => setReplyTo(null)}><X size={16} /></button>
-          </div>
-        )}
-        {(attachment || preparing) && (
-          <div className="attachment">
-            {attachment ? <img src={attachment.url} alt="Imagen para enviar" /> : <span className="attachment-loading" />}
-            <div><b>{preparing ? 'Preparando imagen…' : 'Imagen lista'}</b><span>Escribe un texto si quieres y pulsa enviar.</span></div>
-            <button className="icon-btn" aria-label="Quitar imagen" onClick={() => setAttachment(null)}><X size={16} /></button>
-          </div>
-        )}
-        {emojis && <EmojiPicker onPick={insertEmoji} onClose={() => setEmojis(false)} />}
-        <div className="composer-row">
-          <button className="icon-btn" aria-label="Emojis" aria-expanded={emojis} onClick={() => setEmojis((v) => !v)}><Smile /></button>
-          <button className="icon-btn" aria-label="Enviar imagen" title="Enviar imagen" disabled={preparing} onClick={() => fileRef.current?.click()}><ImagePlus /></button>
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ''; }} />
-          <label className="sr-only" htmlFor="composer">Escribe un mensaje</label>
-          <textarea
-            id="composer" ref={inputRef} rows={1} value={text} maxLength={MAX}
-            placeholder={attachment ? 'Agrega un texto (opcional)' : 'Escribe un mensaje'}
-            onChange={(e) => { setText(e.target.value); grow(e.target); }}
-            onKeyDown={onKey} onPaste={onPaste}
-          />
-          <button className="send-btn" aria-label="Enviar" disabled={(!text.trim() && !attachment) || preparing} onClick={send}><SendHorizontal size={20} /></button>
+      {!canWrite ? (
+        <div className="composer-note">
+          {conversation.blocked_by_me ? (
+            <>
+              <p><b>Bloqueaste a {name}.</b> No puede escribirte ni ver tu estado.</p>
+              <button type="button" className="btn btn-ghost" onClick={unblock}><ShieldOff size={18} /> Desbloquear</button>
+            </>
+          ) : conversation.blocked_me ? (
+            <p>No puedes responder a esta conversación.</p>
+          ) : (
+            <>
+              <p><b>{conversation.peer_display_name}</b> (@{conversation.peer_username}) quiere enviarte mensajes. No sabrá que viste su mensaje hasta que aceptes.</p>
+              <div className="request-actions">
+                <button type="button" className="btn btn-primary" onClick={accept}><Check size={18} /> Aceptar</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setConfirm('delete')}><Trash2 size={18} /> Eliminar</button>
+                <button type="button" className="btn btn-ghost danger" onClick={() => setConfirm('block')}><Ban size={18} /> Bloquear</button>
+              </div>
+            </>
+          )}
         </div>
-        {text.length > MAX - 200 && <span className="counter">{text.length}/{MAX}</span>}
-      </div>
+      ) : (
+        <div className="composer">
+          {replyTo && (
+            <div className="replying">
+              <CornerUpLeft size={16} />
+              <div><b>Respondiendo a {authorName(replyTo)}</b><span>{summary(replyTo)}</span></div>
+              <button className="icon-btn" aria-label="Cancelar respuesta" onClick={() => setReplyTo(null)}><X size={16} /></button>
+            </div>
+          )}
+          {(drafts.length > 0 || preparing) && (
+            <div className="drafts">
+              <div className="drafts-head">
+                <b>{drafts.length === 1 ? '1 imagen' : `${drafts.length} imágenes`}{drafts.length > 1 ? ' · se enviarán juntas' : ''}</b>
+                <span>Toca ✂ para recortar. Escribe un texto si quieres.</span>
+              </div>
+              <div className="drafts-row">
+                {drafts.map((d) => (
+                  <div key={d.key} className="draft">
+                    <img src={d.url} alt="" />
+                    <button type="button" className="draft-btn edit" aria-label="Recortar imagen" title="Recortar" onClick={() => setEditingDraft(d)}><Crop size={14} /></button>
+                    <button type="button" className="draft-btn del" aria-label="Quitar imagen" title="Quitar" onClick={() => removeDraft(d.key)}><X size={14} /></button>
+                  </div>
+                ))}
+                {preparing && <div className="draft"><span className="attachment-loading" /></div>}
+                {drafts.length < MAX_IMAGES && !preparing && (
+                  <button type="button" className="draft add" aria-label="Agregar más imágenes" onClick={() => fileRef.current?.click()}><Plus size={22} /></button>
+                )}
+              </div>
+            </div>
+          )}
+          {emojis && <EmojiPicker onPick={insertEmoji} onClose={() => setEmojis(false)} />}
+          <div className="composer-row">
+            <button className="icon-btn" aria-label="Emojis" aria-expanded={emojis} onClick={() => setEmojis((v) => !v)}><Smile /></button>
+            <button className="icon-btn" aria-label="Enviar imágenes" title="Enviar imágenes" disabled={preparing} onClick={() => fileRef.current?.click()}><ImagePlus /></button>
+            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
+            <label className="sr-only" htmlFor="composer">Escribe un mensaje</label>
+            <textarea
+              id="composer" ref={inputRef} rows={1} value={text} maxLength={MAX}
+              placeholder={drafts.length ? 'Agrega un texto (opcional)' : 'Escribe un mensaje'}
+              onChange={(e) => { setText(e.target.value); grow(e.target); }}
+              onKeyDown={onKey} onPaste={onPaste}
+            />
+            <button className="send-btn" aria-label="Enviar" disabled={(!text.trim() && !drafts.length) || preparing} onClick={send}><SendHorizontal size={20} /></button>
+          </div>
+          {text.length > MAX - 200 && <span className="counter">{text.length}/{MAX}</span>}
+        </div>
+      )}
 
-      {viewing && <ImageViewer url={viewing} onClose={() => setViewing(null)} />}
+      {editingDraft && (
+        <ImageCropper
+          title="Recortar imagen" img={editingDraft.img} aspect={editingDraft.aspect} initial={editingDraft.crop}
+          aspectChoices={aspectChoicesFor(editingDraft.img)} applyLabel="Listo"
+          onCancel={() => setEditingDraft(null)} onApply={applyEdit}
+        />
+      )}
+      {viewing && <ImageViewer items={viewing.items} start={viewing.start} onClose={() => setViewing(null)} />}
+      {confirm === 'delete' && (
+        <ConfirmDialog
+          title={accepted ? 'Eliminar chat' : 'Eliminar solicitud'} confirm="Eliminar" danger onClose={() => setConfirm(null)} onConfirm={deleteChat}
+          text={<p>Se borrará el chat <b>solo para ti</b>. {name} conserva sus mensajes. Si vuelve a escribirte, verás solo lo nuevo.</p>}
+        />
+      )}
+      {confirm === 'block' && (
+        <ConfirmDialog
+          title={`Bloquear a ${name}`} confirm="Bloquear" danger onClose={() => setConfirm(null)} onConfirm={block}
+          text={<p>No podrá escribirte, encontrarte en la búsqueda ni ver tu estado. No se le avisará. Puedes desbloquearlo cuando quieras desde el menú → Personas bloqueadas.</p>}
+        />
+      )}
       {forwarding && (
         <ForwardDialog
-          me={me} message={forwarding} conversations={conversations}
+          me={me} messages={forwarding} conversations={conversations.filter((c) => c.accepted && !c.blocked_by_me && !c.blocked_me)}
           onClose={() => setForwarding(null)}
           onDone={(n) => { setForwarding(null); onNotice(n === 1 ? 'Mensaje reenviado' : `Mensaje reenviado a ${n} chats`); }}
           onError={onError}

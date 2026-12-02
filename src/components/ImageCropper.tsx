@@ -2,23 +2,29 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { ImageUp, RotateCcw, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CENTERED, MAX_ZOOM, clampCrop, scaleFor, type CropState } from '../lib/crop';
 
+export interface AspectChoice { label: string; value: number }
+
 interface Props {
   title: string;
   img: HTMLImageElement;
   /** Ancho ÷ alto del recorte: 1 para la foto, 3 para la portada. */
   aspect: number;
+  /** Si se pasan, se puede elegir la proporción (p. ej. Original, Cuadrada, 4:3…). */
+  aspectChoices?: AspectChoice[];
   round?: boolean;
   initial?: CropState;
   busy?: boolean;
+  applyLabel?: string;
   onCancel: () => void;
-  onApply: (crop: CropState) => void;
-  onPickOther: () => void;
+  onApply: (crop: CropState, aspect: number) => void;
+  onPickOther?: () => void;
   onRemove?: () => void;
 }
 
 /** Editor para encuadrar una imagen: arrastrar para mover, rueda/pellizco/barra para acercar. */
 export default function ImageCropper(props: Props) {
-  const { img, aspect } = props;
+  const { img } = props;
+  const [aspect, setAspect] = useState(props.aspect);
   const stageRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState({ w: 320, h: 320 / aspect });
   const [crop, setCrop] = useState<CropState>(props.initial ?? CENTERED);
@@ -28,17 +34,19 @@ export default function ImageCropper(props: Props) {
   const natW = img.naturalWidth;
   const natH = img.naturalHeight;
 
-  // El marco ocupa el ancho disponible (máx. 320 px la foto, 560 px la portada).
+  // El marco ocupa el espacio disponible sin pasar de 60 % del alto de la pantalla.
   useLayoutEffect(() => {
     const measure = () => {
       const avail = stageRef.current?.parentElement?.clientWidth ?? 320;
-      const w = Math.min(avail, aspect > 1 ? 560 : 320);
+      const maxW = props.aspectChoices ? 560 : aspect > 1 ? 560 : 320;
+      const maxH = Math.max(200, window.innerHeight * 0.55);
+      const w = Math.min(avail, maxW, maxH * aspect);
       setFrame({ w, h: w / aspect });
     };
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [aspect]);
+  }, [aspect, props.aspectChoices]);
 
   const set = (next: CropState) => setCrop(clampCrop(next, natW, natH, frame.w, frame.h));
   useEffect(() => { setCrop((c) => clampCrop(c, natW, natH, frame.w, frame.h)); }, [frame, natW, natH]);
@@ -109,6 +117,17 @@ export default function ImageCropper(props: Props) {
           <button type="button" className="icon-btn" aria-label="Cancelar" onClick={props.onCancel}><X /></button>
         </header>
         <p className="cropper-help">Arrastra para acomodar · Usa la rueda, pellizca o la barra para acercar</p>
+        {props.aspectChoices && (
+          <div className="aspect-row" role="radiogroup" aria-label="Forma del recorte">
+            {props.aspectChoices.map((c) => (
+              <button
+                key={c.label} type="button" role="radio" aria-checked={Math.abs(c.value - aspect) < 0.001}
+                className={`chip ${Math.abs(c.value - aspect) < 0.001 ? 'on' : ''}`}
+                onClick={() => { setAspect(c.value); setCrop(CENTERED); }}
+              >{c.label}</button>
+            ))}
+          </div>
+        )}
         <div className="cropper-area">
           <div
             ref={stageRef} tabIndex={0}
@@ -132,12 +151,14 @@ export default function ImageCropper(props: Props) {
           <button type="button" className="icon-btn" aria-label="Centrar" title="Centrar" onClick={() => set(CENTERED)}><RotateCcw size={18} /></button>
         </div>
         <div className="cropper-actions">
-          <button type="button" className="btn btn-ghost" disabled={props.busy} onClick={props.onPickOther}><ImageUp size={18} /> Otra imagen</button>
+          {props.onPickOther && (
+            <button type="button" className="btn btn-ghost" disabled={props.busy} onClick={props.onPickOther}><ImageUp size={18} /> Otra imagen</button>
+          )}
           {props.onRemove && (
             <button type="button" className="btn btn-ghost danger" disabled={props.busy} onClick={props.onRemove}><Trash2 size={18} /> Quitar</button>
           )}
-          <button type="button" className="btn btn-primary" disabled={props.busy} onClick={() => props.onApply(crop)}>
-            {props.busy ? 'Guardando…' : 'Aplicar'}
+          <button type="button" className="btn btn-primary" disabled={props.busy} onClick={() => props.onApply(crop, aspect)}>
+            {props.busy ? 'Guardando…' : props.applyLabel ?? 'Aplicar'}
           </button>
         </div>
       </div>
