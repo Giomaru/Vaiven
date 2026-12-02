@@ -1,2 +1,72 @@
-# Vaiven
-Mensajes que van y vienen.
+# Vaivén · Mensajes que van y vienen
+
+![Pantalla de entrada de Vaivén](docs/entrada.png)
+
+Aplicación web de **mensajería instantánea 1 a 1**: creas tu cuenta, encuentras personas por su @usuario y conversas en tiempo real, con respuestas citadas y emojis. Sin números de teléfono.
+
+**Tecnologías:** React 19 · TypeScript · Vite · Supabase (Auth, PostgreSQL, Realtime, Storage) · Cloudflare Workers · Vitest
+
+Proyecto de portafolio de **[Giomar Ramirez](https://github.com/Giomaru)**.
+
+## Funcionalidades
+
+- **Registro en 2 pasos** con correo y contraseña, nombre, @usuario (con comprobación de disponibilidad en vivo) y fecha de nacimiento. **Edad mínima: 14 años**, validada en el navegador y en la base de datos.
+- **Inicio de sesión** y **recuperación de contraseña** por correo.
+- **Buscar personas** por @usuario o nombre y abrir un chat privado.
+- **Mensajes en tiempo real**: llegan sin recargar la página.
+- **Responder citando** un mensaje (al tocar la cita, salta al original).
+- **Emojis** por categorías, sin librerías externas.
+- **Envío instantáneo** con reintento si falla la red, sin duplicar mensajes.
+- **No leídos** por conversación y lista de chats ordenada por actividad.
+- **Perfil** con foto, nombre y biografía.
+- **Tema claro y oscuro** con la identidad visual de la marca, y diseño adaptable a celular, tablet y PC.
+
+## Cómo está construido
+
+```
+Navegador (React)  ──lee──▶  Tablas públicas protegidas por RLS
+        │                       profiles · conversations · messages · conversation_reads
+        └──escribe──▶  Funciones SQL (RPC) que validan cada dato
+                          open_conversation · send_message · mark_read · search_profiles…
+Supabase Realtime ──▶ avisa al instante de mensajes nuevos (respetando RLS)
+```
+
+Decisiones de seguridad:
+
+- **La fecha de nacimiento es privada**: vive en un esquema sin acceso desde la API. Un *trigger* la valida al crear la cuenta y la **borra de los metadatos**, para que no viaje en el token de sesión.
+- **El navegador no escribe directamente** en mensajes ni conversaciones: todo pasa por funciones `SECURITY DEFINER` que comprueban que eres participante, validan el texto y aplican un **límite anti-spam** de 30 mensajes por minuto.
+- **Idempotencia**: cada mensaje lleva un `client_nonce`; reenviarlo (doble clic, red lenta) devuelve el mismo mensaje en vez de duplicarlo.
+- **Fotos de perfil**: cada persona solo puede subir, cambiar o borrar archivos en su propia carpeta.
+- De su perfil, cada quien solo puede editar nombre, biografía y foto; el @usuario es fijo.
+
+## Pruebas
+
+- **8 pruebas de lógica** (`npm test`): edad (incluido el 29 de febrero), @usuario, contraseña y mensajes de error.
+- **21 pruebas de integración** contra un Supabase local real (`npm run test:db`), con tres personas: registro y edad mínima, privacidad de la fecha, permisos de perfil, una sola conversación por pareja, que una tercera persona no pueda leer ni escribir en un chat ajeno, idempotencia, respuestas, no leídos, límite anti-spam, **tiempo real** y permisos de fotos.
+
+## Ejecutar en local
+
+Requiere Node.js 22+ y Docker Desktop.
+
+```bash
+npm install
+npx supabase start          # Supabase local con la misma base
+cp .env.example .env.local  # pon la URL y la clave publicable que muestra el comando anterior
+npm run dev                 # http://127.0.0.1:5190
+npm test && npm run test:db
+```
+
+La base completa está en [`supabase/migrations/20261203000001_vaiven_base.sql`](supabase/migrations/20261203000001_vaiven_base.sql).
+
+## Publicar
+
+Se publica como sitio estático en **Cloudflare Workers** (`wrangler.jsonc`):
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+## Alcance
+
+Proyecto de demostración: no tiene cifrado de extremo a extremo, grupos, multimedia en el chat ni moderación. Los datos de prueba son ficticios.

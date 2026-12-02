@@ -1,0 +1,24 @@
+import { avatarUrl } from '../lib/supabase';
+
+// Colores de la marca para las iniciales; cada persona recibe siempre el mismo.
+const COLORS = ['#ff6654', '#4b123f', '#c2457a', '#e8875c', '#7a3a6e', '#d0533f'];
+
+function colorFor(seed: string): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return COLORS[h % COLORS.length];
+}
+
+export default function Avatar(props: { name: string; seed: string; path?: string | null; size?: number }) {
+  const size = props.size ?? 44;
+  const url = avatarUrl(props.path);
+  const initials = props.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('') || '?';
+  return (
+    <span
+      className="avatar" aria-hidden="true"
+      style={{ width: size, height: size, fontSize: size * 0.4, background: url ? 'var(--surface-2)' : colorFor(props.seed) }}
+    >
+      {url ? <img src={url} alt="" loading="lazy" /> : initials}
+    </span>
+  );
+}
